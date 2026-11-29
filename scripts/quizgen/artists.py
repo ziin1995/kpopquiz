@@ -42,6 +42,19 @@ ARTIST = [
  A("Name a THE BOYZ title track or single", "Boy|소년;Giddy Up;Right Here;No Air;Bloom Bloom;D.D.D;REVEAL;The Stealer;THRILL RIDE;MAVERICK;WHISPER;ROAR;WATCH IT;Nectar"),
  A("Name a RIIZE title track or single", "Memories;Get A Guitar;Talk Saxy;Love 119;Impossible;Siren;Boom Boom Bass"),
  A("Name a BABYMONSTER title track or single", "Batter Up;Sheesh;Like That;Forever;DRIP;Clik Clak;Really Like You;HOT SAUCE"),
+ A("Name a WINNER title track or single", "Empty|공허해;Color Ring;Baby Baby;Sentimental;Really Really;Fool;Island;Love Me Love Me;Everyday;Millions;Ah Yeah|아예;Soso;Hold|뜸;I Love U;Remember"),
+ A("Name an iKON title track or single", "My Type|취향저격;Rhythm Ta;Apology;Dumb & Dumber;Bling Bling;Love Scenario|사랑을 했다;Goodbye Road|이별길;Killing Me|죽겠다;Why Why Why;Dive;But You"),
+ A("Name a TREASURE title track or single", "Boy;I Love You|사랑해;MMM;My Treasure;Jikjin|직진;Hello;Darari;Move;Bona Bona;King Kong"),
+ A("Name an NMIXX title track or single", "O.O;DICE;Love Me Like This;Party O'Clock;Roller Coaster;DASH;See that?|별별별;Know About Me"),
+ A("Name an AOA title track or single", "Elvis;Get Out;Moya;Miniskirt|짧은 치마;Short Hair|단발머리;Like a Cat|사뿐사뿐;Heart Attack|심쿵해;Good Luck;Excuse Me;Bingle Bangle"),
+ A("Name an EXID title track or single", "Every Night;Whoz That Girl;Up & Down|위아래;Ah Yeah;Hot Pink;L.I.E;Night Rather Than Day|낮보다는 밤;DDD|덜덜덜;Lady;Me & You"),
+ A("Name an ASTRO title track or single", "Hide & Seek|숨바꼭질;Breathless|니가 불어와;Confession|고백;Baby;Crazy Sexy Cool;Always You;Blue Flame;Knock|널 찾아가;ONE;After Midnight;Candy Sugar Pop"),
+ A("Name a WJSN (Cosmic Girls) title track or single", "Mo Mo Mo|모모모;Secret|비밀이야;I Wish|너, 너, 너;Happy;Save Me Save You;La La Love;Boogie Up;As You Wish|이루리;Butterfly;Unnatural;Last Sequence"),
+ A("Name a Lovelyz title track or single", "Candy Jelly Love;Hi~|안녕;Ah-Choo|아츄;Destiny|나의 지구;WoW!;Now|지금, 우리;That Day|그날의 너;Twinkle;Lost N Found|찾아가세요;Obliviate"),
+ A("Name a Taemin solo song", "Danger|괴도;Press Your Number;Move;Want;Criminal;Idea|이데아;Advice;Guilty;Sexy in the Air"),
+ A("Name a Chungha solo song", "Why Don't You Know;Roller Coaster;Love U;Gotta Go|벌써 12시;Snapping;Stay Tonight;Play;Bicycle;Killing Me;Sparkling"),
+ A("Name a Hwasa solo song", "Twit|멍청이;Maria|마리아;I'm a 빛|I'm a Bit;Chili;I Love My Body;Good Goodbye"),
+ A("Name a Girl's Day title track or single", "Twinkle Twinkle|반짝반짝;Hug Me Once|한번만 안아줘;Expectation|기대해;Female President|여자 대통령;Something;Darling;Ring My Bell;I Miss You|보고 싶어"),
 ]
 # 중복 라벨 정리
 from build_util import norm

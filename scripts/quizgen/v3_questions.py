@@ -230,3 +230,13 @@ TITLE += [
     P("Name a K-pop hit with 'Bad' in its title", ["Bad Boy"], ["Bad Girl Good Girl", "배드걸 굿걸"], ["Baddie"], ["Bad"], ["Bad News"], ["Too Bad"]),
     P("Name a K-pop hit with 'Hot' in its title", ["Hot Issue", "핫이슈"], ["Hot Summer"], ["Hot Sauce", "맛"], ["HOT", "Hot"], ["So Hot", "쏘핫"]),
 ]
+
+GROUP += [
+    P("Name a K-pop girl group that debuted in the 2000s",
+      g("Girls' Generation|소녀시대|SNSD"), g("Wonder Girls|원더걸스"), g("KARA|카라"), g("2NE1|투애니원"), g("f(x)|에프엑스"), g("4minute|포미닛"),
+      g("T-ara|티아라"), g("After School|애프터스쿨"), g("Brown Eyed Girls|브라운아이드걸스"), g("Secret|시크릿"), g("Rainbow|레인보우"),
+      g("Jewelry|쥬얼리"), g("SeeYa|씨야"), g("Davichi|다비치")),
+    P("Name a K-pop boy group that debuted in the 2000s",
+      g("TVXQ|동방신기|DBSK"), g("Super Junior|슈퍼주니어"), g("BIGBANG|빅뱅"), g("SHINee|샤이니"), g("2PM|투피엠"), g("2AM|투에이엠"),
+      g("SS501|더블에스501"), g("BEAST|비스트|Highlight"), g("MBLAQ|엠블랙"), g("FT Island|FT아일랜드"), g("SG Wannabe|SG워너비"), g("Epik High|에픽하이")),
+]

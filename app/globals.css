@@ -257,3 +257,13 @@ textarea.field { height: auto; padding: 12px; line-height: 1.55; font-size: 14px
   .h1 { font-size: 28px; }
   .prompt { font-size: 20px; }
 }
+
+/* 관리자: 예비 문제 */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+.modal { background: var(--card); box-shadow: var(--pb); width: min(760px, 100%); max-height: 86vh; overflow: auto; padding: 20px; }
+.rlist { display: flex; flex-direction: column; border-top: var(--p) solid var(--line); }
+.ritem { text-align: left; background: none; border: 0; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.5;
+  padding: 10px 4px; border-bottom: var(--p) solid var(--line); cursor: pointer; }
+button.ritem:hover { background: var(--bg2); }
+div.ritem { cursor: default; }
+.h2 { font-family: var(--pixel); font-size: 15px; margin: 0 0 6px; }

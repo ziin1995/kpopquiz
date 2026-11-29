@@ -12,6 +12,8 @@ type DraftPrompt = { text: string; raw: string; kind: Kind; yt: string; start: s
 type Draft = { quiz_date: string; title: string; published: boolean; prompts: DraftPrompt[] };
 type QuizItem = { quiz_date: string; title: string | null; published: boolean; plays: { count: number }[] };
 type DbAnswer = { label: string; aliases: string[] };
+type Reserve = { id: string; category: string; text: string; answers: DbAnswer[]; note: string | null };
+const CATS = ['그룹', '멤버 신상', '멤버 목록', '연도별 노래', '제목·노래 상식', '아티스트 곡', '확인 필요', '기타'];
 type DbPrompt = { position: number; text: string; kind: Kind; youtube_id: string | null; start_sec: number; answers: DbAnswer[] };
 
 const blank = (kind: Kind = 'text'): DraftPrompt => ({ text: kind === 'audio' ? 'Name this song' : '', raw: '', kind, yt: '', start: '' });
@@ -48,6 +50,11 @@ export default function Admin() {
   const [json, setJson] = useState<string | null>(null);
   const [toast, setToast] = useState('');
   const [saving, setSaving] = useState(false);
+  const [reserves, setReserves] = useState<Reserve[]>([]);
+  const [pending, setPending] = useState<Record<number, string>>({});   // 문제 칸 → 가져온 예비 문제 id (저장 시 삭제)
+  const [picker, setPicker] = useState<{ i: number; mode: 'pick' | 'send' } | null>(null);
+  const [cat, setCat] = useState('전체');
+  const [view, setView] = useState<'quiz' | 'reserve'>('quiz');
 
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(''), 2000); };
 
@@ -65,8 +72,13 @@ export default function Admin() {
     setList((data as QuizItem[]) ?? []);
   }, []);
 
+  const loadReserves = useCallback(async () => {
+    const { data } = await sb().from('kq_reserve').select('id,category,text,answers,note').order('category').order('created_at');
+    setReserves((data as Reserve[]) ?? []);
+  }, []);
+
   const loadDate = useCallback(async (date: string) => {
-    setErr('');
+    setErr(''); setPending({});
     const { data } = await sb().from('kq_quizzes')
       .select('quiz_date,title,published,plays:kq_plays(count),prompts:kq_prompts(position,text,kind,youtube_id,start_sec,answers:kq_answers(label,aliases))')
       .eq('quiz_date', date).maybeSingle();
@@ -83,7 +95,7 @@ export default function Admin() {
   }, []);
 
   useEffect(() => { check(); }, [check]);
-  useEffect(() => { if (state === 'ok') { loadList(); loadDate(todayKST()); } }, [state, loadList, loadDate]);
+  useEffect(() => { if (state === 'ok') { loadList(); loadReserves(); loadDate(todayKST()); } }, [state, loadList, loadDate, loadReserves]);
 
   async function login(e: React.FormEvent) {
     e.preventDefault(); setErr('');
@@ -103,7 +115,13 @@ export default function Admin() {
     const { error } = await sb().rpc('kq_admin_save_quiz', { p: payload });
     setSaving(false);
     if (error) return setErr(errMsg(error.message));
-    flash('저장했어요'); loadList(); loadDate(draft.quiz_date);
+    const used = Object.values(pending);
+    if (used.length) {
+      const { error: e2 } = await sb().from('kq_reserve').delete().in('id', used);
+      if (e2) setErr('퀴즈는 저장했지만 사용한 예비 문제 삭제에 실패했어요: ' + e2.message);
+    }
+    flash(used.length ? `저장했어요 · 예비 문제 ${used.length}개 사용(삭제)` : '저장했어요');
+    loadList(); loadReserves(); loadDate(draft.quiz_date);
   }
 
   async function remove() {
@@ -136,6 +154,31 @@ export default function Admin() {
     } catch { setErr('JSON 형식이 올바르지 않습니다'); }
   }
 
+  function applyReserve(i: number, r: Reserve) {
+    if (plays > 0 && !confirm('이미 플레이한 퀴즈예요. 문제를 바꾸면 기존 기록과 맞지 않게 됩니다. 계속할까요?')) return;
+    setP(i, { text: r.text, raw: toRaw(r.answers ?? []), kind: 'text' });
+    setPending((m) => ({ ...m, [i]: r.id }));
+    setPicker(null); flash('바꿨어요 — 저장을 눌러야 반영되고, 그때 예비 문제에서 지워집니다');
+  }
+
+  async function sendToReserve(i: number, category: string) {
+    const p = draft.prompts[i];
+    const answers = parseRaw(p.raw);
+    if (!p.text.trim() || !answers.length) return setErr('문제와 정답이 있어야 예비로 보낼 수 있어요');
+    const { error } = await sb().from('kq_reserve').insert({ category, text: p.text.trim(), answers, note: `${draft.quiz_date} Q${i + 1}에서 보냄` });
+    if (error) return setErr(error.message);
+    await loadReserves();
+    flash('예비 문제로 보냈어요 — 이 칸에 넣을 문제를 고르세요');
+    setPicker({ i, mode: 'pick' });
+  }
+
+  async function deleteReserve(id: string) {
+    if (!confirm('이 예비 문제를 삭제할까요?')) return;
+    const { error } = await sb().from('kq_reserve').delete().eq('id', id);
+    if (error) return setErr(error.message);
+    loadReserves();
+  }
+
   const setP = (i: number, patch: Partial<DraftPrompt>) =>
     setDraft((d) => ({ ...d, prompts: d.prompts.map((p, j) => (j === i ? { ...p, ...patch } : p)) }));
 
@@ -164,15 +207,19 @@ export default function Admin() {
       </header>
       <div className="admin">
         <aside className="side">
-          <button className="btn sm block" onClick={newNext} style={{ marginBottom: 14 }}>+ 다음 날짜 새 퀴즈</button>
+          <button className="btn sm block" onClick={() => { setView('quiz'); newNext(); }} style={{ marginBottom: 8 }}>+ 다음 날짜 새 퀴즈</button>
+          <button className={`btn ghost sm block`} onClick={() => setView(view === 'reserve' ? 'quiz' : 'reserve')} style={{ marginBottom: 14 }}>
+            {view === 'reserve' ? '← 퀴즈 편집으로' : `예비 문제 ${reserves.length}개`}
+          </button>
           {list.map((q) => (
-            <button key={q.quiz_date} className={`link ${q.quiz_date === draft.quiz_date ? 'on' : ''}`} onClick={() => loadDate(q.quiz_date)}>
+            <button key={q.quiz_date} className={`link ${q.quiz_date === draft.quiz_date ? 'on' : ''}`} onClick={() => { setView('quiz'); loadDate(q.quiz_date); }}>
               <span><i className={`dot ${q.published ? 'pub' : ''}`} /><span className="mono">{q.quiz_date}</span>{q.quiz_date === today && ' ·오늘'}</span>
               <span className="mute mono">{q.plays?.[0]?.count ?? 0}</span>
             </button>
           ))}
         </aside>
 
+        {view === 'reserve' ? <ReserveView reserves={reserves} onDelete={deleteReserve} onChanged={loadReserves} setErr={setErr} /> : (
         <section className="stack">
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <input className="field sm" type="date" style={{ width: 170 }} value={draft.quiz_date} onChange={(e) => loadDate(e.target.value)} />
@@ -197,6 +244,13 @@ export default function Admin() {
                 <input className="field sm grow" placeholder={p.kind === 'audio' ? 'Name this song' : '예) Name a member of BTS'} value={p.text} onChange={(e) => setP(i, { text: e.target.value })} />
                 <button className="btn ghost sm" onClick={() => setDraft((d) => ({ ...d, prompts: d.prompts.filter((_, j) => j !== i) }))}>삭제</button>
               </div>
+              {p.kind === 'text' && (
+                <div className="row" style={{ flexWrap: 'wrap' }}>
+                  <button className="btn ghost sm" onClick={() => setPicker({ i, mode: 'pick' })}>예비에서 교체</button>
+                  <button className="btn ghost sm" onClick={() => setPicker({ i, mode: 'send' })}>이 문제를 예비로 보내기</button>
+                  {pending[i] && <span className="mute" style={{ fontSize: 12 }}>예비 문제로 바꿈 · 저장하면 예비 목록에서 지워져요</span>}
+                </div>
+              )}
               {p.kind === 'audio' && (
                 <div className="row" style={{ flexWrap: 'wrap' }}>
                   <input className="field sm grow" placeholder="유튜브 주소 (공유 링크의 ?t=47 도 인식)" value={p.yt}
@@ -230,7 +284,42 @@ export default function Admin() {
             </div>
           )}
         </section>
+        )}
       </div>
+      {picker && (
+        <div className="modal-bg" onClick={() => setPicker(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            {picker.mode === 'send' ? (
+              <>
+                <div className="h2">Q{picker.i + 1}을 예비 문제로 보내기</div>
+                <p className="mute" style={{ fontSize: 13 }}>카테고리를 고르세요. 보낸 뒤 이 칸에 넣을 예비 문제를 고르는 화면으로 넘어갑니다.</p>
+                <div className="row" style={{ flexWrap: 'wrap' }}>
+                  {CATS.map((c) => <button key={c} className="btn ghost sm" onClick={() => sendToReserve(picker.i, c)}>{c}</button>)}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="h2">Q{picker.i + 1}에 넣을 예비 문제</div>
+                <div className="row" style={{ flexWrap: 'wrap', margin: '8px 0' }}>
+                  {['전체', ...CATS].map((c) => {
+                    const n = c === '전체' ? reserves.length : reserves.filter((r) => r.category === c).length;
+                    return n ? <button key={c} className={`btn sm ${cat === c ? '' : 'ghost'}`} onClick={() => setCat(c)}>{c} {n}</button> : null;
+                  })}
+                </div>
+                <div className="rlist">
+                  {reserves.filter((r) => (cat === '전체' || r.category === cat) && !Object.values(pending).includes(r.id)).map((r) => (
+                    <button key={r.id} className="ritem" onClick={() => applyReserve(picker.i, r)}>
+                      <span className="chip">{r.category}</span> {r.text}
+                      <span className="mute mono" style={{ fontSize: 12 }}> · 정답 {r.answers?.length ?? 0}개{r.note ? ` · ${r.note}` : ''}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <div className="row" style={{ marginTop: 12 }}><span className="grow" /><button className="btn ghost sm" onClick={() => setPicker(null)}>닫기</button></div>
+          </div>
+        </div>
+      )}
       {toast && <div className="toast">{toast}</div>}
     </main>
   );
@@ -255,5 +344,56 @@ function ClipPreview({ url, start }: { url: string; start: string }) {
       </button>
       {clip.error !== null && <span className="err" style={{ margin: 0 }}>{YT_ERR[clip.error] ?? `오류 ${clip.error}`}</span>}
     </>
+  );
+}
+
+function ReserveView({ reserves, onDelete, onChanged, setErr }: { reserves: Reserve[]; onDelete: (id: string) => void; onChanged: () => void; setErr: (s: string) => void }) {
+  const [cat, setCat] = useState('전체');
+  const [nc, setNc] = useState(CATS[0]);
+  const [text, setText] = useState('');
+  const [raw, setRaw] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  async function add() {
+    const answers = parseRaw(raw);
+    if (!text.trim() || !answers.length) return setErr('문제와 정답을 입력하세요');
+    const { error } = await sb().from('kq_reserve').insert({ category: nc, text: text.trim(), answers });
+    if (error) return setErr(error.message);
+    setText(''); setRaw(''); onChanged();
+  }
+  const cats = ['전체', ...Array.from(new Set([...CATS, ...reserves.map((r) => r.category)]))];
+  return (
+    <section className="stack">
+      <h2 className="h2" style={{ margin: 0 }}>예비 문제 {reserves.length}개</h2>
+      <p className="mute" style={{ fontSize: 13, margin: 0 }}>퀴즈 편집 화면의 &lsquo;예비에서 교체&rsquo;로 쓰면, 퀴즈를 저장할 때 여기서 자동으로 지워집니다.</p>
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {cats.map((c) => {
+          const n = c === '전체' ? reserves.length : reserves.filter((r) => r.category === c).length;
+          return n ? <button key={c} className={`btn sm ${cat === c ? '' : 'ghost'}`} onClick={() => setCat(c)}>{c} {n}</button> : null;
+        })}
+      </div>
+      <div className="rlist">
+        {reserves.filter((r) => cat === '전체' || r.category === cat).map((r) => (
+          <div key={r.id} className="ritem">
+            <div className="row">
+              <span className="grow" style={{ cursor: 'pointer' }} onClick={() => setOpen(open === r.id ? null : r.id)}>
+                <span className="chip">{r.category}</span> {r.text}
+                <span className="mute mono" style={{ fontSize: 12 }}> · 정답 {r.answers?.length ?? 0}개{r.note ? ` · ${r.note}` : ''}</span>
+              </span>
+              <button className="btn ghost sm" onClick={() => onDelete(r.id)}>삭제</button>
+            </div>
+            {open === r.id && <pre className="mono mute" style={{ fontSize: 12, whiteSpace: 'pre-wrap', margin: '8px 0 0' }}>{toRaw(r.answers ?? [])}</pre>}
+          </div>
+        ))}
+      </div>
+      <div className="pcard">
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          <label>새 예비 문제</label>
+          <select className="field sm" style={{ width: 150 }} value={nc} onChange={(e) => setNc(e.target.value)}>{CATS.map((c) => <option key={c}>{c}</option>)}</select>
+          <input className="field sm grow" placeholder="예) Name a member of IVE" value={text} onChange={(e) => setText(e.target.value)} />
+        </div>
+        <textarea className="field" rows={5} placeholder={'Wonyoung = 원영, 장원영\nYujin = 유진, 안유진'} value={raw} onChange={(e) => setRaw(e.target.value)} />
+        <div className="row"><span className="mute mono" style={{ fontSize: 12 }}>정답 {parseRaw(raw).length}개</span><span className="grow" /><button className="btn sm" onClick={add}>추가</button></div>
+      </div>
+    </section>
   );
 }
