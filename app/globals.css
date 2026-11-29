@@ -133,3 +133,12 @@ textarea.field { height: auto; padding: 12px; line-height: 1.55; font-size: 14px
 .lang { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-family: var(--mono); color: var(--mute); }
 .lang:hover { color: var(--ink); border-color: var(--ink); }
 .pre { white-space: pre-line; }
+/* audio question */
+.yt-host { position: fixed; left: -10000px; top: 0; width: 200px; height: 200px; overflow: hidden; pointer-events: none; }
+.disc-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 6px 0 22px; }
+.disc { width: 132px; height: 132px; border-radius: 50%; border: 0; background: radial-gradient(circle, var(--bg) 0 13%, var(--ink) 14% 16%, #222 17% 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: inset 0 0 0 8px #2c2c2c, inset 0 0 0 9px #3a3a3a, inset 0 0 0 22px #222, inset 0 0 0 23px #333; }
+.disc:disabled { opacity: .4; cursor: default; }
+.disc.spin { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.disc-hint { font-size: 13px; color: var(--mute); }
+.ok-mark { color: var(--rare); } .x-mark { color: var(--bad); }

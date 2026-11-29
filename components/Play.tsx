@@ -1,14 +1,15 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { sb } from '@/lib/supabase';
-import { TIME_LIMIT, tierOf } from '@/lib/game';
-import type { Key } from '@/lib/i18n';
+import { TIME_LIMIT } from '@/lib/game';
 import { useLang } from './LangProvider';
+import { useClip } from './AudioClip';
 
-export type Prompt = { id: string; position: number; text: string; answered: boolean };
-type Reveal =
-  | { kind: 'ok'; label: string; pct: number; points: number }
-  | { kind: 'timeout' | 'skipped' };
+export type Prompt = {
+  id: string; position: number; text: string; answered: boolean; shown?: boolean;
+  kind?: 'text' | 'audio'; youtube_id?: string | null; start_sec?: number; clip_sec?: number;
+};
+type Reveal = { kind: 'ok'; label: string; secs: number } | { kind: 'timeout' | 'skipped' };
 
 const LIMIT_MS = TIME_LIMIT * 1000;
 
@@ -23,34 +24,44 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
   const [shake, setShake] = useState(false);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [suggest, setSuggest] = useState<string | null>(null);
+  const [started, setStarted] = useState(false);
   const lock = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const prompt = prompts[idx];
+  const isAudio = prompt?.kind === 'audio' && !!prompt.youtube_id;
+  const clip = useClip(isAudio ? prompt.youtube_id ?? null : null, Number(prompt?.start_sec ?? 0), Number(prompt?.clip_sec ?? 2));
 
   function advance() {
     if (idx + 1 >= prompts.length) onDone();
     else setIdx(idx + 1);
   }
 
-  // 문제 표시 → 서버에 시작 시각 기록, 남은 시간 받기
+  // 서버에 "문제를 띄운 시각" 기록 → 남은 시간 받기
+  async function showPrompt() {
+    if (!prompt) return;
+    setStarted(true);
+    const { data, error } = await sb().rpc('kq_show_prompt', { p_play: playId, p_prompt: prompt.id });
+    if (error) { setMsg(te(error)); return; }
+    if (data.answered) { advance(); return; }
+    const rem = Number(data.remaining_ms);
+    setRemaining(rem);
+    setDeadline(performance.now() + rem);
+    setTimeout(() => inputRef.current?.focus(), 30);
+  }
+
+  // 문제가 바뀌면 초기화. 텍스트 문제는 바로 시작, 음원 문제는 재생 버튼을 누를 때 시작
   useEffect(() => {
     if (!prompt) return;
-    let cancelled = false;
     lock.current = false;
-    setReveal(null); setInput(''); setMsg(''); setSuggest(null); setDeadline(null); setRemaining(LIMIT_MS);
-    (async () => {
-      const { data, error } = await sb().rpc('kq_show_prompt', { p_play: playId, p_prompt: prompt.id });
-      if (cancelled) return;
-      if (error) { setMsg(te(error)); return; }
-      if (data.answered) { advance(); return; }
-      const rem = Number(data.remaining_ms);
-      setRemaining(rem);
-      setDeadline(performance.now() + rem);
-      setTimeout(() => inputRef.current?.focus(), 30);
-    })();
-    return () => { cancelled = true; };
+    setReveal(null); setInput(''); setMsg(''); setSuggest(null); setDeadline(null); setRemaining(LIMIT_MS); setStarted(false);
+    if (!isAudio || prompt.shown) showPrompt();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
+
+  function startAudio() {
+    clip.play();            // 클릭 핸들러 안에서 바로 재생 (모바일 자동재생 제한 대응)
+    if (!started) showPrompt();
+  }
 
   const sendRef = useRef<(v: string) => void>(() => {});
 
@@ -71,10 +82,10 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
     }
     setDeadline(null);
     setSuggest(null);
-    if (data.status === 'ok') setReveal({ kind: 'ok', label: data.label, pct: Number(data.pct), points: data.points });
+    if (data.status === 'ok') setReveal({ kind: 'ok', label: data.label, secs: Number(data.secs) });
     else if (data.status === 'already_answered') { advance(); return; }
     else setReveal({ kind: data.status === 'timeout' ? 'timeout' : 'skipped' });
-    setTimeout(advance, 1700);
+    setTimeout(advance, 1400);
   }
   sendRef.current = send;
 
@@ -91,27 +102,50 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
 
   if (!prompt) return null;
   const pct = Math.max(0, Math.min(100, (remaining / LIMIT_MS) * 100));
-  const tier = reveal?.kind === 'ok' ? tierOf(reveal.points) : tierOf(0);
+  const waitingForPlay = isAudio && !started;
 
   return (
     <div>
+      {clip.Host}
       <div className="progress">
         {prompts.map((p, i) => <i key={p.id} className={i < idx ? 'done' : i === idx ? 'now' : ''} />)}
       </div>
       <div className="qnum"><span>Q{String(idx + 1).padStart(2, '0')} / {String(prompts.length).padStart(2, '0')}</span><span>{Math.ceil(remaining / 1000)}s</span></div>
       <div className="prompt">{prompt.text}</div>
 
+      {isAudio && !reveal && (
+        <div className="disc-wrap">
+          <button
+            type="button"
+            className={`disc ${clip.playing ? 'spin' : ''}`}
+            onClick={startAudio}
+            disabled={!clip.ready && clip.error === null}
+            aria-label={t('play.listen')}
+          >
+            {clip.playing ? '♪' : '▶'}
+          </button>
+          <div className="disc-hint">
+            {clip.error !== null ? t('play.clipError')
+              : !clip.ready ? t('play.loadingClip')
+              : waitingForPlay ? <>{t('play.listen')}<br />{t('play.timerNote')}</>
+              : <button type="button" className="btn ghost sm" onClick={startAudio}>{t('play.replay')}</button>}
+          </div>
+        </div>
+      )}
+
       {reveal ? (
         <div className="reveal">
-          <span className={`chip ${tier.cls}`}>{tier.emoji} {t(`tier.${tier.id}` as Key)}</span>
           {reveal.kind === 'ok' ? (
             <>
+              <div className="eyebrow ok-mark">✓ {t('play.correct')}</div>
               <div className="ans">{reveal.label}</div>
-              <div className="mute">{t('play.same', { p: reveal.pct })}</div>
-              <div className="pts">+{reveal.points}</div>
+              <div className="pts">{t('play.inSecs', { s: reveal.secs.toFixed(2) })}</div>
             </>
           ) : (
-            <div className="ans">{reveal.kind === 'timeout' ? t('play.timeout') : t('play.skipped')}</div>
+            <>
+              <div className="eyebrow x-mark">✗</div>
+              <div className="ans">{reveal.kind === 'timeout' ? t('play.timeout') : t('play.skipped')}</div>
+            </>
           )}
         </div>
       ) : (

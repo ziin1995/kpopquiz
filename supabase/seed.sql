@@ -1,4 +1,5 @@
--- 샘플 퀴즈(영문): 오늘(KST) 날짜로 7문제를 공개 상태로 넣습니다.
+-- 샘플 퀴즈(영문): 오늘(KST) 날짜로 7문제를 공개 상태로 넣습니다. 0004 이후 실행.
+-- 7번은 음원 문제(BTS Dynamite 공식 MV). start_sec는 /admin 미리듣기로 조정하세요.
 -- ⚠ 다시 실행하면 오늘 퀴즈의 문제를 새로 만들므로, 오늘 이미 플레이한 기록의 답이 지워집니다.
 -- 형식: 각 정답 = [영문 라벨(화면 표시), 별칭...]
 do $$
@@ -23,12 +24,8 @@ declare
     {"text": "Name a member of IVE",
      "answers": [["Yujin","안유진","유진","An Yujin"],["Gaeul","가을","김가을"],["Rei","레이","Naoi Rei"],["Wonyoung","장원영","원영","Jang Wonyoung"],
                  ["Liz","리즈","김지원"],["Leeseo","이서","이현서"]]},
-    {"text": "Name a group that debuted under SM Entertainment",
-     "answers": [["H.O.T.","에이치오티"],["S.E.S.","에스이에스"],["Shinhwa","신화"],["TVXQ","동방신기","DBSK","Tohoshinki"],
-                 ["Super Junior","슈퍼주니어","SuJu","슈주"],["Girls' Generation","소녀시대","SNSD","소시"],["SHINee","샤이니"],
-                 ["f(x)","에프엑스"],["EXO","엑소"],["Red Velvet","레드벨벳"],["NCT","엔시티"],["NCT 127","엔시티127"],
-                 ["NCT DREAM","엔시티드림"],["WayV","웨이션브이","威神V"],["aespa","에스파"],["RIIZE","라이즈"],
-                 ["NCT WISH","엔시티위시"],["Hearts2Hearts","하츠투하츠"]]}
+    {"text": "Name this song", "kind": "audio", "youtube_id": "gdZLi9oWNZg", "start_sec": 3,
+     "answers": [["Dynamite","다이너마이트"]]}
   ]
   $json$;
 begin
@@ -41,7 +38,9 @@ begin
 
   for v_pr in select * from jsonb_array_elements(data) loop
     v_pos := v_pos + 1;
-    insert into kq_prompts(quiz_id, position, text) values (v_quiz, v_pos, v_pr->>'text') returning id into v_prompt;
+    insert into kq_prompts(quiz_id, position, text, kind, youtube_id, start_sec)
+    values (v_quiz, v_pos, v_pr->>'text', coalesce(v_pr->>'kind','text'), v_pr->>'youtube_id', coalesce((v_pr->>'start_sec')::numeric, 0))
+    returning id into v_prompt;
     for v_ans in select * from jsonb_array_elements(v_pr->'answers') loop
       insert into kq_answers(prompt_id, label, aliases)
       values (v_prompt, v_ans->>0, coalesce(array(select jsonb_array_elements_text(v_ans) offset 1), '{}'));

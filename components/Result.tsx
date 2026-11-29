@@ -2,17 +2,15 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { sb } from '@/lib/supabase';
-import { tierOf } from '@/lib/game';
-import type { Key } from '@/lib/i18n';
 import Countdown, { ResetNote } from './Countdown';
 import { useLang } from './LangProvider';
 
 type Row = {
-  position: number; text: string; input: string | null; label: string | null;
-  pct: number | null; points: number; secs: number | null; total: number;
+  position: number; text: string; kind: 'text' | 'audio'; youtube_id: string | null; start_sec: number;
+  input: string | null; label: string | null; correct: boolean; secs: number; total: number;
   top: { label: string; pct: number }[];
 };
-type Me = { rank: number; points: number; correct: number; secs: number } | null;
+type Me = { rank: number; correct: number; secs: number } | null;
 
 export default function Result({ playId, quizDate }: { playId: string; quizDate: string }) {
   const { t, te } = useLang();
@@ -39,12 +37,14 @@ export default function Result({ playId, quizDate }: { playId: string; quizDate:
   if (err) return <div className="err">{err}</div>;
   if (!rows) return <div className="mute">{t('common.loading')}</div>;
 
-  const points = rows.reduce((a, r) => a + (r.points ?? 0), 0);
-  const emojis = rows.map((r) => tierOf(r.label ? r.points : 0).emoji).join('');
+  const correct = rows.filter((r) => r.correct).length;
+  const secs = rows.reduce((a, r) => a + Number(r.secs ?? 25), 0);
+  const emojis = rows.map((r) => (r.correct ? '🟩' : '⬛')).join('');
 
   async function share() {
     const url = typeof window !== 'undefined' ? window.location.origin : '';
-    const score = t('result.shareScore', { pts: points }) + (me ? t('result.shareRank', { r: me.rank, t: total }) : '');
+    const score = t('result.shareScore', { c: correct, n: rows!.length, s: secs.toFixed(2) })
+      + (me ? t('result.shareRank', { r: me.rank, t: total }) : '');
     const text = `KPOPQUIZ ${quizDate}\n${emojis}\n${score}\n${url}`;
     try {
       if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) await navigator.share({ text });
@@ -56,46 +56,50 @@ export default function Result({ playId, quizDate }: { playId: string; quizDate:
     <div>
       <div className="eyebrow">{t('result.eyebrow', { date: quizDate })}</div>
       <div className="center" style={{ marginTop: 18 }}>
-        <div className="score-big">{points}</div>
+        <div className="score-big">{correct}/{rows.length}</div>
         <div className="grid-emoji">{emojis}</div>
       </div>
       <div className="stats">
         <div><b>{me ? `#${me.rank}` : '-'}</b><span>{t('result.rank')}</span></div>
-        <div><b>{total}</b><span>{t('result.players')}</span></div>
-        <div><b>{rows.filter((r) => r.label).length}/{rows.length}</b><span>{t('result.correct')}</span></div>
+        <div><b>{correct}/{rows.length}</b><span>{t('result.correct')}</span></div>
+        <div><b>{secs.toFixed(2)}s</b><span>{t('result.time')}</span></div>
       </div>
+      <p className="center mute" style={{ fontSize: 13, margin: '-8px 0 18px' }}>{t('result.players', { n: total })}</p>
       <div className="row" style={{ marginBottom: 28 }}>
         <button className="btn grow" onClick={share}>{t('result.share')}</button>
         <Link className="btn ghost" href="/leaderboard">{t('result.viewLb')}</Link>
       </div>
 
       <div className="list">
-        {rows.map((r) => {
-          const tier = tierOf(r.label ? r.points : 0);
-          return (
-            <div className="item" key={r.position}>
-              <button className="item-hd" onClick={() => setOpen(open === r.position ? null : r.position)}>
-                <span className={`chip ${tier.cls}`} title={t(`tier.${tier.id}` as Key)}>{tier.emoji}</span>
-                <span className="q">
-                  {r.text}
-                  <span className="a">{r.label ?? (r.input ? r.input : '—')}{r.label && <span className="mute mono" style={{ fontWeight: 400, fontSize: 13 }}> · {r.pct}%</span>}</span>
-                </span>
-                <span className="p">{r.label ? r.points : 0}</span>
-              </button>
-              {open === r.position && (
-                <div className="bars">
-                  <div className="eyebrow">{t('result.top', { n: r.total })}</div>
-                  {r.top.map((b) => (
-                    <div key={b.label} className={`bar ${b.label === r.label ? 'mine' : ''}`}>
-                      <i style={{ width: `${b.pct}%` }} />
-                      <span>{b.label}</span><span className="mono">{b.pct}%</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {rows.map((r) => (
+          <div className="item" key={r.position}>
+            <button className="item-hd" onClick={() => setOpen(open === r.position ? null : r.position)}>
+              <span className={r.correct ? 'ok-mark' : 'x-mark'} style={{ fontWeight: 800, width: 18 }}>{r.correct ? '✓' : '✗'}</span>
+              <span className="q">
+                {r.kind === 'audio' ? '♪ ' : ''}{r.text}
+                <span className="a">{r.label ?? (r.input ? r.input : '—')}</span>
+              </span>
+              <span className="p">{Number(r.secs).toFixed(1)}s</span>
+            </button>
+            {open === r.position && (
+              <div className="bars">
+                {r.kind === 'audio' && r.youtube_id && (
+                  <a className="btn ghost sm" style={{ alignSelf: 'flex-start' }} target="_blank" rel="noreferrer"
+                     href={`https://www.youtube.com/watch?v=${r.youtube_id}&t=${Math.floor(Number(r.start_sec))}s`}>
+                    ▶ {t('result.listen')}
+                  </a>
+                )}
+                <div className="eyebrow">{t('result.top', { n: r.total })}</div>
+                {r.top.map((b) => (
+                  <div key={b.label} className={`bar ${b.label === r.label ? 'mine' : ''}`}>
+                    <i style={{ width: `${b.pct}%` }} />
+                    <span>{b.label}</span><span className="mono">{b.pct}%</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
       </div>
 
       <p className="center mute" style={{ marginTop: 32, fontSize: 14, lineHeight: 1.7 }}>
