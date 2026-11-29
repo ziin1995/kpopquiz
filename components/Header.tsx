@@ -8,7 +8,10 @@ export default function Header() {
   const { t, lang, setLang } = useLang();
   return (
     <header className="hd">
-      <Link href="/" className="logo">KPQUIZZLE <span>DAILY</span></Link>
+      <Link href="/" className="logo" aria-label="KPQuizzle home">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/kpquizzle-logo-header.png" width={164} height={54} alt="KPQuizzle" className="pix" />
+      </Link>
       <nav className="nav">
         <Link href="/" className={path === '/' ? 'on' : ''}>{t('nav.today')}</Link>
         <Link href="/leaderboard" className={path === '/leaderboard' ? 'on' : ''}>{t('nav.ranking')}</Link>

@@ -2,8 +2,8 @@ export type Lang = 'en' | 'ko';
 
 const en = {
   'nav.today': 'Today',
-  'nav.ranking': 'Leaderboard',
-  'nav.how': 'How to play',
+  'nav.ranking': 'Ranking',
+  'nav.how': 'Rules',
   'nav.archive': 'Archive',
   'result.archive': 'Yesterday’s answers →',
   'about.archive': 'Missed a day? Browse past quizzes and answers',

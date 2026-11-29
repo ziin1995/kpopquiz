@@ -27,7 +27,7 @@ input, textarea, select { font: inherit; color: inherit; }
 .wrap.wide { max-width: 1080px; }
 
 /* header */
-.hd { display: flex; align-items: center; justify-content: space-between; height: 64px; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
+.hd { display: flex; align-items: center; justify-content: space-between; height: 76px; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
 .logo { font-weight: 800; font-size: 15px; letter-spacing: 0.08em; text-decoration: none; }
 .logo span { color: var(--mute); font-weight: 500; }
 .nav { display: flex; gap: 18px; font-size: 14px; }
@@ -169,10 +169,17 @@ textarea.field { height: auto; padding: 12px; line-height: 1.55; font-size: 14px
 .arch-list a:hover { background: var(--card); }
 @media (max-width: 480px) {
   .nav { gap: 11px; font-size: 13px; }
-  .logo span { display: none; }
+
   .song { flex-direction: column; align-items: flex-start; }
 }
 /* logo */
 .pix { image-rendering: pixelated; image-rendering: crisp-edges; }
-.logo { display: inline-flex; align-items: center; gap: 8px; }
-.hero-logo { display: block; margin: -8px 0 18px; }
+.logo { display: inline-flex; align-items: center; }
+.logo img { display: block; height: 54px; width: auto; }
+@media (max-width: 480px) {
+  /* 로고는 정수배(2배) 유지 → 도트가 고르게. 메뉴는 아래 줄로 */
+  .hd { height: auto; flex-wrap: wrap; row-gap: 10px; padding: 12px 0; }
+  .nav { width: 100%; justify-content: space-between; gap: 6px; font-size: 13px; }
+}
+.nav { align-items: center; }
+.nav a, .lang { white-space: nowrap; }
