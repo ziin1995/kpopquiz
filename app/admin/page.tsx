@@ -54,7 +54,7 @@ export default function Admin() {
   const [pending, setPending] = useState<Record<number, string>>({});   // 문제 칸 → 가져온 예비 문제 id (저장 시 삭제)
   const [picker, setPicker] = useState<{ i: number; mode: 'pick' | 'send' } | null>(null);
   const [cat, setCat] = useState('전체');
-  const [view, setView] = useState<'quiz' | 'reserve'>('quiz');
+  const [view, setView] = useState<'quiz' | 'reserve' | 'stats'>('quiz');
 
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(''), 2000); };
 
@@ -211,6 +211,9 @@ export default function Admin() {
           <button className={`btn ghost sm block`} onClick={() => setView(view === 'reserve' ? 'quiz' : 'reserve')} style={{ marginBottom: 14 }}>
             {view === 'reserve' ? '← 퀴즈 편집으로' : `예비 문제 ${reserves.length}개`}
           </button>
+          <button className="btn ghost sm block" onClick={() => setView(view === 'stats' ? 'quiz' : 'stats')} style={{ marginBottom: 14, marginTop: -6 }}>
+            {view === 'stats' ? '← 퀴즈 편집으로' : '접속 통계'}
+          </button>
           {list.map((q) => (
             <button key={q.quiz_date} className={`link ${q.quiz_date === draft.quiz_date ? 'on' : ''}`} onClick={() => { setView('quiz'); loadDate(q.quiz_date); }}>
               <span><i className={`dot ${q.published ? 'pub' : ''}`} /><span className="mono">{q.quiz_date}</span>{q.quiz_date === today && ' ·오늘'}</span>
@@ -219,7 +222,7 @@ export default function Admin() {
           ))}
         </aside>
 
-        {view === 'reserve' ? <ReserveView reserves={reserves} onDelete={deleteReserve} onChanged={loadReserves} setErr={setErr} /> : (
+        {view === 'stats' ? <StatsView /> : view === 'reserve' ? <ReserveView reserves={reserves} onDelete={deleteReserve} onChanged={loadReserves} setErr={setErr} /> : (
         <section className="stack">
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <input className="field sm" type="date" style={{ width: 170 }} value={draft.quiz_date} onChange={(e) => loadDate(e.target.value)} />
@@ -395,5 +398,109 @@ function ReserveView({ reserves, onDelete, onChanged, setErr }: { reserves: Rese
         <div className="row"><span className="mute mono" style={{ fontSize: 12 }}>정답 {parseRaw(raw).length}개</span><span className="grow" /><button className="btn sm" onClick={add}>추가</button></div>
       </div>
     </section>
+  );
+}
+
+type Day = { d: string; visitors: number; views: number; plays: number; finished: number };
+type Top = { name: string; n: number };
+type Stats = {
+  from: string; to: string;
+  totals: { visitors: number; views: number; plays: number; finished: number; players: number; today_visitors: number; today_plays: number; returning: number };
+  daily: Day[]; top: Partial<Record<'pages' | 'refs' | 'countries' | 'devices' | 'langs', Top[]>>;
+  quizzes: { quiz_date: string; plays: number; finished: number; avg_correct: number | null; avg_secs: number | null }[];
+};
+
+function StatsView() {
+  const [days, setDays] = useState(30);
+  const [st, setSt] = useState<Stats | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    setSt(null); setErr('');
+    sb().rpc('kq_admin_stats', { p_days: days }).then(({ data, error }) => {
+      if (error) setErr(errMsg(error.message)); else setSt(data as Stats);
+    });
+  }, [days]);
+  const t = st?.totals;
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '–');
+  return (
+    <section className="stack">
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        <h2 className="h2 grow" style={{ margin: 0 }}>접속 통계</h2>
+        {[7, 30, 90].map((n) => <button key={n} className={`btn sm ${days === n ? '' : 'ghost'}`} onClick={() => setDays(n)}>최근 {n}일</button>)}
+      </div>
+      <div className="err">{err}</div>
+      {!st ? !err && <p className="mute">불러오는 중…</p> : (
+        <>
+          <p className="mute" style={{ fontSize: 12, margin: 0 }}>{st.from} ~ {st.to} (한국 시간) · 방문자는 브라우저 기준(같은 사람이 폰·PC로 오면 2명), 봇 제외, 관리자 화면 제외</p>
+          <div className="kpis">
+            <Kpi label="오늘 방문자" v={t!.today_visitors} />
+            <Kpi label="오늘 플레이" v={t!.today_plays} />
+            <Kpi label="기간 방문자" v={t!.visitors} sub={`재방문 ${t!.returning}명 (${pct(t!.returning, t!.visitors)})`} />
+            <Kpi label="페이지뷰" v={t!.views} sub={t!.visitors ? `1인당 ${(t!.views / t!.visitors).toFixed(1)}` : ''} />
+            <Kpi label="플레이 시작" v={t!.plays} sub={`참여 ${t!.players}명`} />
+            <Kpi label="끝까지 푼 비율" v={pct(t!.finished, t!.plays)} sub={`완료 ${t!.finished}건`} />
+          </div>
+          <DayBars title="일별 방문자" rows={st.daily} pick={(d) => d.visitors} detail={(d) => `방문자 ${d.visitors} · 페이지뷰 ${d.views}`} />
+          <DayBars title="일별 플레이 시작" rows={st.daily} pick={(d) => d.plays} detail={(d) => `시작 ${d.plays} · 완료 ${d.finished}`} />
+          <div className="tops">
+            <TopList title="많이 본 페이지 (조회수)" rows={st.top.pages} />
+            <TopList title="유입처 (방문자)" rows={st.top.refs} />
+            <TopList title="국가 (방문자)" rows={st.top.countries} />
+            <TopList title="기기 (방문자)" rows={st.top.devices} />
+            <TopList title="브라우저 언어 (방문자)" rows={st.top.langs} />
+          </div>
+          <div className="pcard">
+            <div className="h2">날짜별 퀴즈 결과</div>
+            <table className="stbl">
+              <thead><tr><th>날짜</th><th>시작</th><th>완료</th><th>완료율</th><th>평균 정답</th><th>평균 시간</th></tr></thead>
+              <tbody>
+                {st.quizzes.map((q) => (
+                  <tr key={q.quiz_date}><td className="mono">{q.quiz_date}</td><td>{q.plays}</td><td>{q.finished}</td><td>{pct(q.finished, q.plays)}</td>
+                    <td>{q.avg_correct ?? '–'}{q.avg_correct !== null && ' / 7'}</td><td>{q.avg_secs !== null ? `${q.avg_secs}초` : '–'}</td></tr>
+                ))}
+                {!st.quizzes.length && <tr><td colSpan={6} className="mute">이 기간에 퀴즈가 없어요</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Kpi({ label, v, sub }: { label: string; v: number | string; sub?: string }) {
+  return <div className="kpi"><div className="mute" style={{ fontSize: 12 }}>{label}</div><div className="kv">{typeof v === 'number' ? v.toLocaleString() : v}</div>{sub && <div className="mute" style={{ fontSize: 11 }}>{sub}</div>}</div>;
+}
+
+function DayBars({ title, rows, pick, detail }: { title: string; rows: Day[]; pick: (d: Day) => number; detail: (d: Day) => string }) {
+  const [hover, setHover] = useState<Day | null>(null);
+  const max = Math.max(1, ...rows.map(pick));
+  return (
+    <div className="pcard">
+      <div className="row"><div className="h2 grow" style={{ margin: 0 }}>{title}</div>
+        <span className="mute mono" style={{ fontSize: 12 }}>{hover ? `${hover.d} · ${detail(hover)}` : `최대 ${max.toLocaleString()}`}</span></div>
+      <div className="daybars" onMouseLeave={() => setHover(null)}>
+        {rows.map((d) => (
+          <div key={d.d} className={`bcol ${hover?.d === d.d ? 'on' : ''}`} onMouseEnter={() => setHover(d)} title={`${d.d} · ${detail(d)}`}>
+            <i style={{ height: `${(pick(d) / max) * 100}%` }} />
+          </div>
+        ))}
+      </div>
+      <div className="row mute mono" style={{ fontSize: 11 }}><span>{rows[0]?.d}</span><span className="grow" /><span>{rows[rows.length - 1]?.d}</span></div>
+    </div>
+  );
+}
+
+function TopList({ title, rows }: { title: string; rows?: Top[] }) {
+  const max = Math.max(1, ...(rows ?? []).map((r) => r.n));
+  return (
+    <div className="pcard">
+      <div className="h2">{title}</div>
+      {!rows?.length ? <div className="mute" style={{ fontSize: 13 }}>아직 데이터가 없어요</div> : rows.map((r) => (
+        <div key={r.name} className="trow">
+          <span className="tname">{r.name}</span><span className="tbar"><i style={{ width: `${(r.n / max) * 100}%` }} /></span><span className="mono">{r.n.toLocaleString()}</span>
+        </div>
+      ))}
+    </div>
   );
 }

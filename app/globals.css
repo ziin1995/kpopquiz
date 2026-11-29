@@ -267,3 +267,21 @@ textarea.field { height: auto; padding: 12px; line-height: 1.55; font-size: 14px
 button.ritem:hover { background: var(--bg2); }
 div.ritem { cursor: default; }
 .h2 { font-family: var(--pixel); font-size: 15px; margin: 0 0 6px; }
+
+/* 관리자: 접속 통계 */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kpi { background: var(--card); box-shadow: var(--pb); margin: var(--p); padding: 12px 14px; }
+.kv { font-family: var(--pixel); font-size: 24px; margin: 4px 0; }
+.daybars { display: flex; flex-direction: row; align-items: stretch; gap: 2px; height: 140px; margin: 10px 0 4px; border-bottom: 1px solid var(--line); }
+.bcol { flex: 1; height: 100%; position: relative; cursor: default; }
+.bcol i { position: absolute; left: 0; right: 0; bottom: 0; display: block; min-height: 1px; background: var(--pink); border-radius: 4px 4px 0 0; }
+.bcol.on i { background: var(--pink-lo); }
+.tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px; }
+.trow { display: grid; grid-template-columns: minmax(0, 1fr) 120px 56px; gap: 8px; align-items: center; font-size: 13px; padding: 4px 0; }
+.trow .mono { text-align: right; }
+.tname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbar { height: 8px; background: var(--bg2); }
+.tbar i { display: block; height: 100%; background: var(--pink); border-radius: 0 4px 4px 0; }
+.stbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.stbl th, .stbl td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.stbl th:first-child, .stbl td:first-child { text-align: left; }
