@@ -143,7 +143,7 @@ export default function Admin() {
 
   if (state === 'login' || state === 'denied') return (
     <main className="wrap">
-      <header className="hd"><Link href="/" className="logo">KPOPQUIZ <span>ADMIN</span></Link></header>
+      <header className="hd"><Link href="/" className="logo">KPQUIZZLE <span>ADMIN</span></Link></header>
       <h1 className="h1">관리자 로그인</h1>
       {state === 'denied' && <p className="notice">이 계정은 관리자 권한이 없어요. admins 테이블에 등록하세요.</p>}
       <form className="stack" onSubmit={login} style={{ marginTop: 16 }}>
@@ -159,7 +159,7 @@ export default function Admin() {
   return (
     <main className="wrap wide">
       <header className="hd">
-        <Link href="/" className="logo">KPOPQUIZ <span>ADMIN</span></Link>
+        <Link href="/" className="logo">KPQUIZZLE <span>ADMIN</span></Link>
         <button className="btn ghost sm" onClick={async () => { await sb().auth.signOut(); setState('login'); }}>로그아웃</button>
       </header>
       <div className="admin">

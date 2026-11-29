@@ -1,4 +1,4 @@
-# KPOPQUIZ — 매일 케이팝 퀴즈
+# KPQuizzle (www.kpquizzle.com) — Daily K-pop Quiz
 
 해외 팬 대상 데일리 K-pop 퀴즈. 하루 7문제, 문제당 25초. **많이 맞히고 빨리 맞힌 사람이 1등**.
 7번은 유튜브 영상의 지정 구간을 2초 듣고 곡 제목을 맞히는 음원 문제.
@@ -74,3 +74,10 @@ GitHub에 올린 뒤 Vercel에서 Import → Environment Variables에
    "prompts":[{"text":"aespa 멤버를 한 명 대세요","answers":[{"label":"카리나","aliases":["Karina"]},"윈터"]}]}
   ```
 - 이미 플레이가 있는 퀴즈는 같은 라벨 정답이 유지되므로 별칭 추가는 안전합니다.
+
+## 도메인·SEO
+- 사이트 주소는 `lib/site.ts`(또는 환경변수 `NEXT_PUBLIC_SITE_URL`)에서 관리. 기본값 https://www.kpquizzle.com
+- 자동 생성: `/sitemap.xml`, `/robots.txt`(admin 차단), `/manifest.webmanifest`, 공유 이미지 `/opengraph-image`, 아이콘
+- 홈 하단 영문 소개·FAQ + 구조화데이터(WebSite, WebApplication, FAQPage)
+- 검색엔진 소유 확인: Vercel 환경변수 `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`(구글), `NEXT_PUBLIC_NAVER_SITE_VERIFICATION`(네이버)에 인증 코드만 넣고 재배포
+- 한국어는 같은 주소에서 화면만 바뀌는 방식이라 검색엔진에는 영어 페이지로 등록됨 (해외 유입 우선)

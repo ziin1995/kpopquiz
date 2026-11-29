@@ -8,7 +8,7 @@ export default function Header() {
   const { t, lang, setLang } = useLang();
   return (
     <header className="hd">
-      <Link href="/" className="logo">KPOPQUIZ <span>DAILY</span></Link>
+      <Link href="/" className="logo">KPQUIZZLE <span>DAILY</span></Link>
       <nav className="nav">
         <Link href="/" className={path === '/' ? 'on' : ''}>{t('nav.today')}</Link>
         <Link href="/leaderboard" className={path === '/leaderboard' ? 'on' : ''}>{t('nav.ranking')}</Link>

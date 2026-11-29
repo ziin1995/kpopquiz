@@ -45,7 +45,7 @@ export default function Result({ playId, quizDate }: { playId: string; quizDate:
     const url = typeof window !== 'undefined' ? window.location.origin : '';
     const score = t('result.shareScore', { c: correct, n: rows!.length, s: secs.toFixed(2) })
       + (me ? t('result.shareRank', { r: me.rank, t: total }) : '');
-    const text = `KPOPQUIZ ${quizDate}\n${emojis}\n${score}\n${url}`;
+    const text = `KPQuizzle ${quizDate}\n${emojis}\n${score}\n${url}`;
     try {
       if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); setToast(t('result.copied')); setTimeout(() => setToast(''), 1800); }

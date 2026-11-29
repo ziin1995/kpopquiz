@@ -1,19 +1,49 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import { LangProvider } from '@/components/LangProvider';
+import { SITE_URL, SITE_NAME, SITE_TITLE, SITE_DESC, KEYWORDS } from '@/lib/site';
 
-const DESC = '7 K-pop questions a day. The rarer your answer, the higher your score.';
 export const metadata: Metadata = {
-  title: 'KPOPQUIZ — Daily K-pop Quiz',
-  description: DESC,
-  openGraph: { title: 'KPOPQUIZ — Daily K-pop Quiz', description: DESC, type: 'website' },
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_TITLE, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESC,
+  keywords: KEYWORDS,
+  applicationName: SITE_NAME,
+  category: 'games',
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website', url: '/', siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESC, locale: 'en_US',
+  },
+  twitter: { card: 'summary_large_image', title: SITE_TITLE, description: SITE_DESC },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION
+      ? { 'naver-site-verification': process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION } : undefined,
+  },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#f5f4ef' };
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL, name: SITE_NAME, description: SITE_DESC, inLanguage: 'en' },
+    {
+      '@type': 'WebApplication', '@id': `${SITE_URL}/#app`, name: SITE_NAME, url: SITE_URL,
+      applicationCategory: 'GameApplication', genre: ['Trivia', 'Music', 'K-pop'], operatingSystem: 'Any',
+      browserRequirements: 'Requires JavaScript', isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description: SITE_DESC,
+    },
+  ],
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body><LangProvider>{children}</LangProvider></body>
+      <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <LangProvider>{children}</LangProvider>
+      </body>
     </html>
   );
 }

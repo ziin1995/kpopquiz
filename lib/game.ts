@@ -1,5 +1,5 @@
 export const TIME_LIMIT = 25; // 초. SQL(show_prompt/submit_guess)과 동일하게 유지
-export const SITE_NAME = 'KPOPQUIZ';
+export const SITE_NAME = 'KPQuizzle';
 
 export function todayKST(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());

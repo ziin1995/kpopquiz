@@ -142,3 +142,13 @@ textarea.field { height: auto; padding: 12px; line-height: 1.55; font-size: 14px
 @keyframes spin { to { transform: rotate(360deg); } }
 .disc-hint { font-size: 13px; color: var(--mute); }
 .ok-mark { color: var(--rare); } .x-mark { color: var(--bad); }
+/* SEO 본문 */
+.about { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line); color: #444; font-size: 14px; line-height: 1.7; }
+.about h2 { font-size: 16px; color: var(--ink); margin: 24px 0 8px; letter-spacing: -0.01em; }
+.about h2:first-child { margin-top: 0; }
+.about p { margin: 0 0 10px; }
+.about a { color: var(--ink); }
+.faq { margin: 0; }
+.faq div { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.faq dt { font-weight: 700; color: var(--ink); }
+.faq dd { margin: 4px 0 0; }
