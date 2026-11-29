@@ -9,7 +9,7 @@ export type Prompt = {
   id: string; position: number; text: string; answered: boolean; shown?: boolean;
   kind?: 'text' | 'audio'; youtube_id?: string | null; start_sec?: number; clip_sec?: number;
 };
-type Reveal = { kind: 'ok'; label: string; secs: number } | { kind: 'timeout' | 'skipped' };
+type Reveal = { kind: 'ok'; label: string; secs: number; stat: { pct: number; n: number } | null } | { kind: 'timeout' | 'skipped' };
 
 const LIMIT_MS = TIME_LIMIT * 1000;
 
@@ -83,10 +83,10 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
     }
     setDeadline(null);
     setSuggest(null);
-    if (data.status === 'ok') setReveal({ kind: 'ok', label: data.label, secs: Number(data.secs) });
+    if (data.status === 'ok') setReveal({ kind: 'ok', label: data.label, secs: Number(data.secs), stat: data.stat ?? null });
     else if (data.status === 'already_answered') { advance(); return; }
     else setReveal({ kind: data.status === 'timeout' ? 'timeout' : 'skipped' });
-    setTimeout(advance, 1400);
+    setTimeout(advance, data.status === 'ok' ? 2200 : 1400);
   }
   sendRef.current = send;
 
@@ -163,6 +163,12 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
               <div className="eyebrow ok-mark">✓ {t('play.correct')}</div>
               <div className="ans">{reveal.label}</div>
               <div className="pts">{t('play.inSecs', { s: reveal.secs.toFixed(2) })}</div>
+              {reveal.stat ? (
+                <div className="pct-line">
+                  <span className="pct-bar"><i style={{ width: `${Math.max(2, reveal.stat.pct)}%` }} /></span>
+                  <span>{reveal.stat.pct <= 5 && <b>{t('play.rare')} </b>}{t('play.pct', { p: reveal.stat.pct, n: reveal.stat.n })}</span>
+                </div>
+              ) : <div className="mute" style={{ fontSize: 12, marginTop: 6 }}>{t('play.pctSoon')}</div>}
             </>
           ) : (
             <>

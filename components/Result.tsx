@@ -10,6 +10,7 @@ type Row = {
   input: string | null; label: string | null; correct: boolean; secs: number; total: number;
   top: { label: string; pct: number }[];
 };
+type Streak = { current: number; best: number; days: number; played_today: boolean };
 type Me = { rank: number; correct: number; secs: number } | null;
 
 export default function Result({ playId, quizDate }: { playId: string; quizDate: string }) {
@@ -20,14 +21,17 @@ export default function Result({ playId, quizDate }: { playId: string; quizDate:
   const [open, setOpen] = useState<number | null>(null);
   const [toast, setToast] = useState('');
   const [err, setErr] = useState('');
+  const [streak, setStreak] = useState<Streak | null>(null);
 
   useEffect(() => {
     (async () => {
       const s = sb();
-      const [r, l] = await Promise.all([
+      const [r, l, k] = await Promise.all([
         s.rpc('kq_get_result', { p_play: playId }),
         s.rpc('kq_get_leaderboard', { p_date: quizDate, p_limit: 1 }),
+        s.rpc('kq_my_streak'),
       ]);
+      if (k.data) setStreak(k.data as Streak);
       if (r.error) setErr(te(r.error)); else setRows(r.data);
       if (l.data) { setMe(l.data.me); setTotal(l.data.total); }
     })();
@@ -45,7 +49,8 @@ export default function Result({ playId, quizDate }: { playId: string; quizDate:
     const url = typeof window !== 'undefined' ? window.location.origin : '';
     const score = t('result.shareScore', { c: correct, n: rows!.length, s: secs.toFixed(2) })
       + (me ? t('result.shareRank', { r: me.rank, t: total }) : '');
-    const text = `KPQuizzle ${quizDate}\n${emojis}\n${score}\n${url}`;
+    const st = streak && streak.current >= 2 ? `\n${t('result.shareStreak', { n: streak.current })}` : '';
+    const text = `KPQuizzle ${quizDate}\n${emojis}\n${score}${st}\n${url}/s/${playId}`;
     try {
       if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); setToast(t('result.copied')); setTimeout(() => setToast(''), 1800); }
@@ -64,7 +69,10 @@ export default function Result({ playId, quizDate }: { playId: string; quizDate:
         <div><b>{correct}/{rows.length}</b><span>{t('result.correct')}</span></div>
         <div><b>{secs.toFixed(2)}s</b><span>{t('result.time')}</span></div>
       </div>
-      <p className="center mute" style={{ fontSize: 13, margin: '-8px 0 18px' }}>{t('result.players', { n: total })}</p>
+      <p className="center mute" style={{ fontSize: 13, margin: '-8px 0 18px' }}>
+        {t('result.players', { n: total })}
+        {streak && streak.current >= 1 && <> · <b className="streak">🔥 {t('result.streak', { n: streak.current })}</b> · {t('result.best', { n: streak.best })}</>}
+      </p>
       <div className="row" style={{ marginBottom: 28 }}>
         <button className="btn grow" onClick={share}>{t('result.share')}</button>
         <Link className="btn ghost" href="/leaderboard">{t('result.viewLb')}</Link>
@@ -89,7 +97,11 @@ export default function Result({ playId, quizDate }: { playId: string; quizDate:
                     ▶ {t('result.listen')}
                   </a>
                 )}
-                <div className="eyebrow">{t('result.top', { n: r.total })}</div>
+                {r.total >= 5 ? <div className="eyebrow">{t('result.top', { n: r.total })}</div>
+                  : <div className="mute" style={{ fontSize: 13 }}>{t('result.statsSoon', { n: r.total })}</div>}
+                {r.correct && r.label && r.top.find((b) => b.label === r.label) && (
+                  <div className="mute" style={{ fontSize: 13 }}>{t('result.yourPct', { p: r.top.find((b) => b.label === r.label)!.pct })}</div>
+                )}
                 {r.top.map((b) => (
                   <div key={b.label} className={`bar ${b.label === r.label ? 'mine' : ''}`}>
                     <i style={{ width: `${b.pct}%` }} />

@@ -20,16 +20,19 @@ export default function HomeGame() {
   const [busy, setBusy] = useState(false);
   const [playId, setPlayId] = useState<string | null>(null);
   const [prompts, setPrompts] = useState<Prompt[]>([]);
+  const [streak, setStreak] = useState(0);
 
   useEffect(() => {
     (async () => {
       try {
         const user = await ensureUser();
         const s = sb();
-        const [r, prof] = await Promise.all([
+        const [r, prof, st] = await Promise.all([
           s.rpc('kq_get_today'),
           s.from('kq_profiles').select('nickname').eq('user_id', user.id).maybeSingle(),
+          s.rpc('kq_my_streak'),
         ]);
+        if (st.data) setStreak(Number(st.data.current) || 0);
         if (r.error) throw r.error;
         const d = r.data as Today;
         setToday(d);
@@ -87,6 +90,7 @@ export default function HomeGame() {
           <div className="eyebrow">{t('home.meta', { date: today.quiz_date, n: today.prompt_count ?? 0, p: today.players ?? 0 })}</div>
           <h1 className="h1">{today.title || t('home.defaultTitle')}</h1>
           <p className="lead pre">{t('home.lead')}</p>
+          {streak > 0 && <p className="streak" style={{ margin: '0 0 14px' }}>{t('home.streak', { n: streak })}</p>}
           <button className="btn block" onClick={start} disabled={busy} autoFocus>
             {t('home.start')}
           </button>

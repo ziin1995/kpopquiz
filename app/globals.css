@@ -285,3 +285,10 @@ div.ritem { cursor: default; }
 .stbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .stbl th, .stbl td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .stbl th:first-child, .stbl td:first-child { text-align: left; }
+
+/* 답변 비율 · 연속 출석 */
+.pct-line { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--mute); }
+.pct-line b { color: var(--pink); }
+.pct-bar { width: 160px; height: 8px; background: var(--bg2); }
+.pct-bar i { display: block; height: 100%; background: var(--pink); border-radius: 0 4px 4px 0; }
+.streak { color: var(--pink); font-weight: 700; }

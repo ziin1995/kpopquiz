@@ -100,7 +100,7 @@ export default async function QuizArchivePage({ params }: Props) {
                 </div>
               ) : (
                 <>
-                  {p.top.length > 0 && (
+                  {p.top.length > 0 && Number(p.correct) >= 5 && (
                     <div className="bars">
                       <div className="eyebrow">Most popular answers</div>
                       {p.top.map((b) => (
