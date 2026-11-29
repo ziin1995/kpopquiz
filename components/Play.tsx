@@ -19,6 +19,7 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
   const [msg, setMsg] = useState('');
   const [shake, setShake] = useState(false);
   const [reveal, setReveal] = useState<Reveal | null>(null);
+  const [suggest, setSuggest] = useState<string | null>(null);
   const lock = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const prompt = prompts[idx];
@@ -33,7 +34,7 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
     if (!prompt) return;
     let cancelled = false;
     lock.current = false;
-    setReveal(null); setInput(''); setMsg(''); setDeadline(null); setRemaining(LIMIT_MS);
+    setReveal(null); setInput(''); setMsg(''); setSuggest(null); setDeadline(null); setRemaining(LIMIT_MS);
     (async () => {
       const { data, error } = await sb().rpc('kq_show_prompt', { p_play: playId, p_prompt: prompt.id });
       if (cancelled) return;
@@ -57,6 +58,12 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
     if (error) { lock.current = false; setMsg(errMsg(error.message)); return; }
     if (data.status === 'invalid') {
       lock.current = false;
+      if (data.suggest) {
+        setSuggest(data.suggest);
+        setMsg('');
+        return;
+      }
+      setSuggest(null);
       setMsg(`'${value}' — 목록에 없는 답이에요`);
       setShake(true); setTimeout(() => setShake(false), 360);
       setInput('');
@@ -64,6 +71,7 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
       return;
     }
     setDeadline(null);
+    setSuggest(null);
     if (data.status === 'ok') setReveal({ kind: 'ok', label: data.label, pct: Number(data.pct), points: data.points });
     else if (data.status === 'already_answered') { advance(); return; }
     else setReveal({ kind: data.status === 'timeout' ? 'timeout' : 'skipped' });
@@ -118,12 +126,22 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
               ref={inputRef}
               className="field"
               value={input}
-              onChange={(e) => { setInput(e.target.value); if (msg) setMsg(''); }}
+              onChange={(e) => { setInput(e.target.value); if (msg) setMsg(''); if (suggest) setSuggest(null); }}
               placeholder="답을 입력하고 Enter"
               autoComplete="off" autoCorrect="off" spellCheck={false}
               disabled={deadline === null}
             />
-            <div className="err">{msg}</div>
+            {suggest ? (
+              <div className="suggest">
+                <span>혹시 <b>{suggest}</b> 말인가요?</span>
+                <div className="row">
+                  <button type="button" className="btn sm" onClick={() => send(suggest)}>맞아요</button>
+                  <button type="button" className="btn ghost sm" onClick={() => { setSuggest(null); setInput(''); inputRef.current?.focus(); }}>아니요</button>
+                </div>
+              </div>
+            ) : (
+              <div className="err">{msg}</div>
+            )}
             <div className="row" style={{ marginTop: 8 }}>
               <button type="submit" className="btn grow" disabled={!input.trim() || deadline === null}>제출</button>
               <button type="button" className="btn ghost" onClick={() => send('')} disabled={deadline === null}>패스</button>

@@ -22,12 +22,15 @@ DB 객체는 모두 `kq_` 접두사(테이블·함수·인덱스·정책)라 다
 
 정답 판정·타이머·점수는 모두 서버(RPC)에서 처리합니다. 브라우저에는 정답 목록이 내려가지 않고, 문제를 띄운 시각을 서버가 기록하므로 새로고침해도 시간이 리셋되지 않습니다.
 
+## 오타 확인
+목록에 없는 답이 정답과 아주 비슷하면(한글은 자모 기준, 25% 이내 차이) "혹시 ○○ 말인가요?"로 되물어 확인 후 처리합니다. 예: 정굮→정국, 카라나→카리나, 엑쏘→EXO.
+
 ## 점수
 같은 답 비율 ≤1% 100 · ≤5% 80 · ≤10% 60 · ≤25% 40 · ≤50% 20 · 그 외 10 · 패스/시간초과 0.
 비율은 조회 시점 기준으로 다시 계산됩니다(참여자가 늘면 점수가 바뀜). 동점은 총 소요시간이 짧은 순.
 
 ## 1. Supabase 설정
-1. SQL Editor에서 `supabase/migrations/0001_init.sql` 실행 → (선택) `supabase/seed.sql` 실행
+1. SQL Editor에서 `supabase/migrations/0001_init.sql` → `0002_typo_suggest.sql` 순서로 실행 → (선택) `supabase/seed.sql` 실행
 2. **Authentication → Sign In / Providers → Allow anonymous sign-ins 켜기** (플레이어는 가입 없이 익명 계정으로 플레이)
 3. 관리자 계정: Authentication → Users → Add user(이메일+비밀번호, Auto confirm) 후 SQL 실행
    ```sql
