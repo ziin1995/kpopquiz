@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { sb } from '@/lib/supabase';
 import Countdown, { ResetNote } from './Countdown';
 import { useLang } from './LangProvider';
+import { ordinal, shortDate } from '@/lib/share';
 
 type Row = {
   position: number; text: string; kind: 'text' | 'audio'; youtube_id: string | null; start_sec: number;
@@ -14,7 +15,7 @@ type Streak = { current: number; best: number; days: number; played_today: boole
 type Me = { rank: number; correct: number; secs: number } | null;
 
 export default function Result({ playId, quizDate }: { playId: string; quizDate: string }) {
-  const { t, te } = useLang();
+  const { t, te, lang } = useLang();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [me, setMe] = useState<Me>(null);
   const [total, setTotal] = useState(0);
@@ -46,11 +47,12 @@ export default function Result({ playId, quizDate }: { playId: string; quizDate:
   const emojis = rows.map((r) => (r.correct ? '🟩' : '⬛')).join('');
 
   async function share() {
-    const url = typeof window !== 'undefined' ? window.location.origin : '';
+    const host = typeof window !== 'undefined' ? window.location.host : 'www.kpquizzle.com';
+    const ko = lang === 'ko';
     const score = t('result.shareScore', { c: correct, n: rows!.length, s: secs.toFixed(2) })
-      + (me ? t('result.shareRank', { r: me.rank, t: total }) : '');
+      + (me ? t('result.shareRank', { r: ko ? me.rank : ordinal(me.rank), t: total }) : '');
     const st = streak && streak.current >= 2 ? `\n${t('result.shareStreak', { n: streak.current })}` : '';
-    const text = `KPQuizzle ${quizDate}\n${emojis}\n${score}${st}\n${url}/s/${playId}`;
+    const text = `KPQuizzle · ${shortDate(quizDate, ko ? 'ko' : 'en')}\n${emojis}\n${score}${st}\n${host}/s/${playId.slice(0, 8)}`;
     try {
       if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); setToast(t('result.copied')); setTimeout(() => setToast(''), 1800); }

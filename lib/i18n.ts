@@ -59,7 +59,7 @@ const en = {
   'result.next': 'Next quiz in',
   'result.note': 'Ranked by correct answers, then total time. Missed questions count as 25s.',
   'result.shareScore': '{c}/{n} · {s}s',
-  'result.shareRank': ' · #{r} of {t}',
+  'result.shareRank': ' · {r} of {t}',
   'result.players': '{n} players',
 
   'reset.note': 'New quiz daily at midnight KST · {local} your time',
@@ -151,7 +151,7 @@ const ko: Record<Key, string> = {
   'result.next': '다음 문제까지',
   'result.note': '정답 수, 그다음 총 시간 순으로 순위가 매겨져요. 못 맞힌 문제는 25초로 계산돼요.',
   'result.shareScore': '{c}/{n} · {s}초',
-  'result.shareRank': ' · {r}위/{t}명',
+  'result.shareRank': ' · {t}명 중 {r}위',
   'result.players': '{n}명 참여',
 
   'reset.note': '매일 한국 시간 자정에 새 문제 · 현지 시간 {local}',
