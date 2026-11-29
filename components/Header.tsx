@@ -12,6 +12,7 @@ export default function Header() {
       <nav className="nav">
         <Link href="/" className={path === '/' ? 'on' : ''}>{t('nav.today')}</Link>
         <Link href="/leaderboard" className={path === '/leaderboard' ? 'on' : ''}>{t('nav.ranking')}</Link>
+        <Link href="/archive" className={path.startsWith('/archive') || path.startsWith('/quiz') ? 'on' : ''}>{t('nav.archive')}</Link>
         <Link href="/how" className={path === '/how' ? 'on' : ''}>{t('nav.how')}</Link>
         <button className="lang" onClick={() => setLang(lang === 'en' ? 'ko' : 'en')} aria-label="Change language">
           {lang === 'en' ? 'KO' : 'EN'}

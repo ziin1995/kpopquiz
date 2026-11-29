@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { useLang } from './LangProvider';
+import type { Key } from '@/lib/i18n';
 import { FAQ_EN, FAQ_KO } from '@/lib/faq';
 
 export default function About() {
-  const { lang } = useLang();
+  const { lang, t } = useLang();
   const ko = lang === 'ko';
   const faq = ko ? FAQ_KO : FAQ_EN;
   return (
@@ -21,6 +22,7 @@ export default function About() {
           : 'Answer fast and correctly to climb the global K-pop leaderboard, then share your emoji result and challenge your friends.'}{' '}
         <Link href="/how">{ko ? '게임 방법 보기' : 'See how to play'}</Link>
       </p>
+      <p><Link href="/archive">{t('about.archive' as Key)}</Link></p>
       <h2>{ko ? '자주 묻는 질문' : 'FAQ'}</h2>
       <dl className="faq">
         {faq.map(([q, a]) => (

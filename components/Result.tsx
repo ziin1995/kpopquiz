@@ -105,7 +105,8 @@ export default function Result({ playId, quizDate }: { playId: string; quizDate:
       <p className="center mute" style={{ marginTop: 32, fontSize: 14, lineHeight: 1.7 }}>
         {t('result.next')} <Countdown /><br />
         <span style={{ fontSize: 12 }}><ResetNote /></span><br />
-        <span style={{ fontSize: 12 }}>{t('result.note')}</span>
+        <span style={{ fontSize: 12 }}>{t('result.note')}</span><br />
+        <Link href="/archive" style={{ fontSize: 13 }}>{t('result.archive')}</Link>
       </p>
       {toast && <div className="toast">{toast}</div>}
     </div>

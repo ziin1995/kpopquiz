@@ -4,6 +4,9 @@ const en = {
   'nav.today': 'Today',
   'nav.ranking': 'Leaderboard',
   'nav.how': 'How to play',
+  'nav.archive': 'Archive',
+  'result.archive': 'Yesterday’s answers →',
+  'about.archive': 'Missed a day? Browse past quizzes and answers',
   'common.loading': 'Loading…',
 
   'home.preparingTitle': "Today's quiz is\nbeing prepared",
@@ -82,6 +85,9 @@ const ko: Record<Key, string> = {
   'nav.today': '오늘',
   'nav.ranking': '랭킹',
   'nav.how': '방법',
+  'nav.archive': '지난 퀴즈',
+  'result.archive': '어제 정답 보기 →',
+  'about.archive': '놓친 날이 있다면 지난 퀴즈와 정답 보기',
   'common.loading': '불러오는 중…',
 
   'home.preparingTitle': '오늘의 퀴즈를\n준비 중이에요',

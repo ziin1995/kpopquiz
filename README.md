@@ -41,7 +41,7 @@ DB 객체는 모두 `kq_` 접두사(테이블·함수·인덱스·정책)라 다
 - 퍼가기 금지 영상은 재생되지 않음 → 공식 오디오·Topic 채널 영상으로 대체
 
 ## 1. Supabase 설정
-1. SQL Editor에서 `supabase/migrations/0001_init.sql` → `0002_typo_suggest.sql` → `0003_typo_english.sql` → `0004_speed_audio.sql` 순서로 실행 → (선택) `supabase/seed.sql` 실행
+1. SQL Editor에서 `supabase/migrations/0001_init.sql` → `0002_typo_suggest.sql` → `0003_typo_english.sql` → `0004_speed_audio.sql` → `0005_archive.sql` 순서로 실행 → (선택) `supabase/seed.sql` 실행
 2. **Authentication → Sign In / Providers → Allow anonymous sign-ins 켜기** (플레이어는 가입 없이 익명 계정으로 플레이)
 3. 관리자 계정: Authentication → Users → Add user(이메일+비밀번호, Auto confirm) 후 SQL 실행
    ```sql
@@ -81,3 +81,4 @@ GitHub에 올린 뒤 Vercel에서 Import → Environment Variables에
 - 홈 하단 영문 소개·FAQ + 구조화데이터(WebSite, WebApplication, FAQPage)
 - 검색엔진 소유 확인: Vercel 환경변수 `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`(구글), `NEXT_PUBLIC_NAVER_SITE_VERIFICATION`(네이버)에 인증 코드만 넣고 재배포
 - 한국어는 같은 주소에서 화면만 바뀌는 방식이라 검색엔진에는 영어 페이지로 등록됨 (해외 유입 우선)
+- 지난 퀴즈 페이지: `/archive`(목록), `/quiz/YYYY-MM-DD`(문제·인기답·전체 정답·통계). 오늘·미래 날짜는 DB 함수에서 차단(404). 10분마다 갱신되어 KST 자정 직후 전날 페이지가 열리고 사이트맵에 자동 추가
