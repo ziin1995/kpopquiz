@@ -128,8 +128,23 @@ textarea.field { height: auto; padding: 12px; line-height: 1.55; font-size: 14px
 .qnum { font-family: var(--pixel); font-size: 13px; color: var(--mute); display: flex; justify-content: space-between; }
 .prompt { font-family: var(--pixel); font-weight: 700; font-size: 22px; line-height: 1.5; margin: 14px 0 24px; min-height: 66px; }
 .timer { height: 15px; margin: var(--p) var(--p) 22px; background: var(--bg2); box-shadow: var(--pb); overflow: hidden; }
-.timer > div { height: 100%; background: var(--mint); box-shadow: inset 0 var(--p) 0 0 rgba(255,255,255,.35); transition: width .1s steps(1); }
-.timer.low > div { background: var(--bad); }
+.timer > div { height: 100%; width: 100%; background: var(--mint); transform-origin: left center; will-change: transform;
+  box-shadow: inset 0 var(--p) 0 0 rgba(255,255,255,.35); transition: background-color .3s; }
+/* 30% 이하: 빨강 + 펄스 / 10% 이하: 더 빠른 펄스 */
+.timer.low > div { background: var(--bad); animation: bar-pulse .8s ease-in-out infinite; }
+.timer.low { animation: frame-pulse .8s ease-in-out infinite; }
+.timer.critical > div, .timer.critical { animation-duration: .4s; }
+@keyframes bar-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45) saturate(1.2); } }
+@keyframes frame-pulse {
+  0%, 100% { box-shadow: var(--pb); transform: scale(1); }
+  50% { box-shadow: 0 calc(-1 * var(--p)) 0 0 var(--bad), 0 var(--p) 0 0 var(--bad), calc(-1 * var(--p)) 0 0 0 var(--bad),
+        var(--p) 0 0 0 var(--bad), 0 0 14px 2px rgba(226, 80, 106, .45); transform: scale(1.015); }
+}
+.sec-low { color: var(--bad); font-weight: 700; display: inline-block; animation: sec-pulse .8s ease-in-out infinite; }
+@keyframes sec-pulse { 50% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) {
+  .timer.low, .timer.low > div, .sec-low { animation: none; }
+}
 .shake { animation: shake .35s steps(4); }
 @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
 

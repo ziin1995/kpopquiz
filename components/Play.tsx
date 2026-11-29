@@ -27,6 +27,7 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
   const [started, setStarted] = useState(false);
   const lock = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const prompt = prompts[idx];
   const isAudio = prompt?.kind === 'audio' && !!prompt.youtube_id;
   const clip = useClip(isAudio ? prompt.youtube_id ?? null : null, Number(prompt?.start_sec ?? 0), Number(prompt?.clip_sec ?? 2));
@@ -100,8 +101,30 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
     return () => clearInterval(id);
   }, [deadline]);
 
+  // 타이머 바: 매 프레임 갱신해서 부드럽게 줄어들고, 30% 이하에서 펄스
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const track = bar.parentElement;
+    if (deadline === null) {
+      bar.style.transform = 'scaleX(1)';
+      track?.classList.remove('low', 'critical');
+      return;
+    }
+    let raf = 0;
+    const frame = () => {
+      const ratio = Math.max(0, deadline - performance.now()) / LIMIT_MS;
+      bar.style.transform = `scaleX(${ratio})`;
+      track?.classList.toggle('low', ratio <= 0.3);
+      track?.classList.toggle('critical', ratio <= 0.1);
+      if (ratio > 0) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [deadline, reveal]);
+
   if (!prompt) return null;
-  const pct = Math.max(0, Math.min(100, (remaining / LIMIT_MS) * 100));
+  const low = deadline !== null && remaining <= LIMIT_MS * 0.3;
   const waitingForPlay = isAudio && !started;
 
   return (
@@ -110,7 +133,7 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
       <div className="progress">
         {prompts.map((p, i) => <i key={p.id} className={i < idx ? 'done' : i === idx ? 'now' : ''} />)}
       </div>
-      <div className="qnum"><span>Q{String(idx + 1).padStart(2, '0')} / {String(prompts.length).padStart(2, '0')}</span><span>{Math.ceil(remaining / 1000)}s</span></div>
+      <div className="qnum"><span>Q{String(idx + 1).padStart(2, '0')} / {String(prompts.length).padStart(2, '0')}</span><span className={low ? 'sec-low' : ''}>{Math.ceil(remaining / 1000)}s</span></div>
       <div className="prompt">{prompt.text}</div>
 
       {isAudio && !reveal && (
@@ -150,7 +173,7 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
         </div>
       ) : (
         <>
-          <div className={`timer ${remaining < 6000 ? 'low' : ''}`}><div style={{ width: `${pct}%` }} /></div>
+          <div className="timer"><div ref={barRef} /></div>
           <form
             className={shake ? 'shake' : ''}
             onSubmit={(e) => { e.preventDefault(); if (input.trim()) send(input.trim()); }}
