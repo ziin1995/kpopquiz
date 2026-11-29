@@ -22,7 +22,16 @@ export const metadata: Metadata = {
       ? { 'naver-site-verification': process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION } : undefined,
   },
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#f5f4ef' };
+export const viewport: Viewport = {
+  width: 'device-width', initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#faf6ee' },
+    { media: '(prefers-color-scheme: dark)', color: '#17122a' },
+  ],
+};
+
+// 첫 화면이 그려지기 전에 테마 적용 (저장값 → 기기 설정 순)
+const themeScript = `(function(){try{var t=localStorage.getItem('kq_theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();`;
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -42,7 +51,12 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <link rel="preload" href="/fonts/Galmuri11-Bold-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/Galmuri11-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <LangProvider>{children}</LangProvider>

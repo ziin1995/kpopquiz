@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLang } from './LangProvider';
+import ThemeToggle from './ThemeToggle';
 
 export default function Header() {
   const path = usePathname();
@@ -17,6 +18,7 @@ export default function Header() {
         <Link href="/leaderboard" className={path === '/leaderboard' ? 'on' : ''}>{t('nav.ranking')}</Link>
         <Link href="/archive" className={path.startsWith('/archive') || path.startsWith('/quiz') ? 'on' : ''}>{t('nav.archive')}</Link>
         <Link href="/how" className={path === '/how' ? 'on' : ''}>{t('nav.how')}</Link>
+        <ThemeToggle />
         <button className="lang" onClick={() => setLang(lang === 'en' ? 'ko' : 'en')} aria-label="Change language">
           {lang === 'en' ? 'KO' : 'EN'}
         </button>
