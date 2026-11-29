@@ -1,38 +1,39 @@
--- 샘플 퀴즈: 오늘(KST) 날짜로 7문제를 공개 상태로 넣습니다. 여러 번 실행해도 안전합니다.
--- 형식: 각 정답 = [라벨, 별칭...]
+-- 샘플 퀴즈(영문): 오늘(KST) 날짜로 7문제를 공개 상태로 넣습니다.
+-- ⚠ 다시 실행하면 오늘 퀴즈의 문제를 새로 만들므로, 오늘 이미 플레이한 기록의 답이 지워집니다.
+-- 형식: 각 정답 = [영문 라벨(화면 표시), 별칭...]
 do $$
 declare
   v_quiz uuid; v_prompt uuid; v_pos int := 0; v_pr jsonb; v_ans jsonb;
   data jsonb := $json$
   [
-    {"text": "BTS 멤버를 한 명 대세요",
-     "answers": [["RM","알엠","김남준","랩몬스터"],["진","Jin","김석진"],["슈가","Suga","민윤기","어거스트디","Agust D"],
-                 ["제이홉","j-hope","정호석"],["지민","Jimin","박지민"],["뷔","V","김태형"],["정국","Jungkook","전정국"]]},
-    {"text": "BLACKPINK 멤버를 한 명 대세요",
-     "answers": [["지수","Jisoo","김지수"],["제니","Jennie","김제니"],["로제","Rosé","Rose","박채영"],["리사","Lisa","라리사"]]},
-    {"text": "TWICE 멤버를 한 명 대세요",
-     "answers": [["나연","Nayeon","임나연"],["정연","Jeongyeon","유정연"],["모모","Momo","히라이모모"],["사나","Sana","미나토자키사나"],
-                 ["지효","Jihyo","박지효"],["미나","Mina","묘이미나"],["다현","Dahyun","김다현"],["채영","Chaeyoung","손채영"],["쯔위","Tzuyu","저우쯔위"]]},
-    {"text": "SEVENTEEN 멤버를 한 명 대세요",
-     "answers": [["에스쿱스","S.Coups","최승철"],["정한","Jeonghan","윤정한"],["조슈아","Joshua","홍지수"],["준","Jun","문준휘"],
-                 ["호시","Hoshi","권순영"],["원우","Wonwoo","전원우"],["우지","Woozi","이지훈"],["도겸","DK","이석민"],
-                 ["민규","Mingyu","김민규"],["디에잇","The8","THE 8","서명호"],["승관","Seungkwan","부승관"],["버논","Vernon","최한솔"],["디노","Dino","이찬"]]},
-    {"text": "aespa 멤버를 한 명 대세요",
-     "answers": [["카리나","Karina","유지민"],["지젤","Giselle","우치나가 에리"],["윈터","Winter","김민정"],["닝닝","Ningning","닝이줘"]]},
-    {"text": "IVE 멤버를 한 명 대세요",
-     "answers": [["안유진","Yujin","유진"],["가을","Gaeul","김가을"],["레이","Rei","나오이레이"],["장원영","Wonyoung","원영"],
-                 ["리즈","Liz","김지원"],["이서","Leeseo","이현서"]]},
-    {"text": "SM엔터테인먼트에서 데뷔한 그룹을 하나 대세요",
-     "answers": [["H.O.T.","에이치오티","핫"],["S.E.S.","에스이에스","SES"],["신화","Shinhwa"],["동방신기","TVXQ","東方神起"],
-                 ["슈퍼주니어","Super Junior","슈주"],["소녀시대","Girls' Generation","SNSD","소시"],["샤이니","SHINee"],
-                 ["f(x)","에프엑스"],["EXO","엑소"],["레드벨벳","Red Velvet"],["NCT","엔시티"],["NCT 127","엔시티127"],
-                 ["NCT DREAM","엔시티드림","드림"],["WayV","웨이션브이"],["에스파","aespa"],["라이즈","RIIZE"],
-                 ["NCT WISH","엔시티위시"],["하츠투하츠","Hearts2Hearts"]]}
+    {"text": "Name a member of BTS",
+     "answers": [["RM","알엠","김남준","Kim Namjoon","Rap Monster"],["Jin","진","김석진","Kim Seokjin"],["Suga","슈가","민윤기","Min Yoongi","Agust D"],
+                 ["j-hope","제이홉","정호석","Jung Hoseok"],["Jimin","지민","박지민","Park Jimin"],["V","뷔","김태형","Kim Taehyung"],["Jungkook","정국","전정국","Jeon Jungkook","JK"]]},
+    {"text": "Name a member of BLACKPINK",
+     "answers": [["Jisoo","지수","김지수"],["Jennie","제니","김제니","Jennie Kim"],["Rosé","로제","Rose","박채영","Park Chaeyoung"],["Lisa","리사","라리사","Lalisa"]]},
+    {"text": "Name a member of TWICE",
+     "answers": [["Nayeon","나연","임나연"],["Jeongyeon","정연","유정연"],["Momo","모모","Hirai Momo"],["Sana","사나","Minatozaki Sana"],
+                 ["Jihyo","지효","박지효"],["Mina","미나","Myoui Mina"],["Dahyun","다현","김다현"],["Chaeyoung","채영","손채영"],["Tzuyu","쯔위","Chou Tzuyu"]]},
+    {"text": "Name a member of SEVENTEEN",
+     "answers": [["S.Coups","에스쿱스","최승철","Choi Seungcheol"],["Jeonghan","정한","윤정한"],["Joshua","조슈아","홍지수"],["Jun","준","문준휘","Wen Junhui"],
+                 ["Hoshi","호시","권순영"],["Wonwoo","원우","전원우"],["Woozi","우지","이지훈"],["DK","도겸","Dokyeom","이석민"],
+                 ["Mingyu","민규","김민규"],["The8","디에잇","Minghao","서명호"],["Seungkwan","승관","부승관"],["Vernon","버논","최한솔","Hansol"],["Dino","디노","이찬","Lee Chan"]]},
+    {"text": "Name a member of aespa",
+     "answers": [["Karina","카리나","유지민"],["Giselle","지젤","Aeri","우치나가 에리"],["Winter","윈터","김민정"],["Ningning","닝닝","Ning Yizhuo"]]},
+    {"text": "Name a member of IVE",
+     "answers": [["Yujin","안유진","유진","An Yujin"],["Gaeul","가을","김가을"],["Rei","레이","Naoi Rei"],["Wonyoung","장원영","원영","Jang Wonyoung"],
+                 ["Liz","리즈","김지원"],["Leeseo","이서","이현서"]]},
+    {"text": "Name a group that debuted under SM Entertainment",
+     "answers": [["H.O.T.","에이치오티"],["S.E.S.","에스이에스"],["Shinhwa","신화"],["TVXQ","동방신기","DBSK","Tohoshinki"],
+                 ["Super Junior","슈퍼주니어","SuJu","슈주"],["Girls' Generation","소녀시대","SNSD","소시"],["SHINee","샤이니"],
+                 ["f(x)","에프엑스"],["EXO","엑소"],["Red Velvet","레드벨벳"],["NCT","엔시티"],["NCT 127","엔시티127"],
+                 ["NCT DREAM","엔시티드림"],["WayV","웨이션브이","威神V"],["aespa","에스파"],["RIIZE","라이즈"],
+                 ["NCT WISH","엔시티위시"],["Hearts2Hearts","하츠투하츠"]]}
   ]
   $json$;
 begin
   insert into kq_quizzes(quiz_date, title, published)
-  values (public.kq_today_kst(), '샘플 · 멤버 이름 대기', true)
+  values (public.kq_today_kst(), 'Sample · Name the member', true)
   on conflict (quiz_date) do update set title = excluded.title, published = true
   returning id into v_quiz;
 

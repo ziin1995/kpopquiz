@@ -1,16 +1,21 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useLang } from './LangProvider';
 
 export default function Header() {
   const path = usePathname();
+  const { t, lang, setLang } = useLang();
   return (
     <header className="hd">
       <Link href="/" className="logo">KPOPQUIZ <span>DAILY</span></Link>
       <nav className="nav">
-        <Link href="/" className={path === '/' ? 'on' : ''}>오늘</Link>
-        <Link href="/leaderboard" className={path === '/leaderboard' ? 'on' : ''}>랭킹</Link>
-        <Link href="/how" className={path === '/how' ? 'on' : ''}>방법</Link>
+        <Link href="/" className={path === '/' ? 'on' : ''}>{t('nav.today')}</Link>
+        <Link href="/leaderboard" className={path === '/leaderboard' ? 'on' : ''}>{t('nav.ranking')}</Link>
+        <Link href="/how" className={path === '/how' ? 'on' : ''}>{t('nav.how')}</Link>
+        <button className="lang" onClick={() => setLang(lang === 'en' ? 'ko' : 'en')} aria-label="Change language">
+          {lang === 'en' ? 'KO' : 'EN'}
+        </button>
       </nav>
     </header>
   );

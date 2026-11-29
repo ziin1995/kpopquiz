@@ -1,17 +1,19 @@
 export const TIME_LIMIT = 25; // 초. SQL(show_prompt/submit_guess)과 동일하게 유지
 export const SITE_NAME = 'KPOPQUIZ';
 
-export type Tier = { min: number; name: string; emoji: string; cls: string };
-// rarity_points()와 대응: ≤1% 100, ≤5% 80, ≤10% 60, ≤25% 40, ≤50% 20, 그 외 10, 실패 0
+export type TierId = 'legend' | 'epic' | 'rare' | 'unique' | 'common' | 'popular' | 'miss';
+export type Tier = { id: TierId; min: number; emoji: string; cls: string };
+// kq_rarity_points()와 대응: ≤1% 100, ≤5% 80, ≤10% 60, ≤25% 40, ≤50% 20, 그 외 10, 실패 0
 export const TIERS: Tier[] = [
-  { min: 100, name: '전설', emoji: '🟪', cls: 't-legend' },
-  { min: 80, name: '찐덕', emoji: '🟦', cls: 't-epic' },
-  { min: 60, name: '희귀', emoji: '🟩', cls: 't-rare' },
-  { min: 40, name: '개성', emoji: '🟨', cls: 't-unique' },
-  { min: 20, name: '무난', emoji: '🟧', cls: 't-common' },
-  { min: 10, name: '대세', emoji: '⬜', cls: 't-popular' },
-  { min: 0, name: '미스', emoji: '⬛', cls: 't-miss' },
+  { id: 'legend', min: 100, emoji: '🟪', cls: 't-legend' },
+  { id: 'epic', min: 80, emoji: '🟦', cls: 't-epic' },
+  { id: 'rare', min: 60, emoji: '🟩', cls: 't-rare' },
+  { id: 'unique', min: 40, emoji: '🟨', cls: 't-unique' },
+  { id: 'common', min: 20, emoji: '🟧', cls: 't-common' },
+  { id: 'popular', min: 10, emoji: '⬜', cls: 't-popular' },
+  { id: 'miss', min: 0, emoji: '⬛', cls: 't-miss' },
 ];
+
 export function tierOf(points: number | null | undefined): Tier {
   const p = points ?? 0;
   return TIERS.find((t) => p >= t.min) ?? TIERS[TIERS.length - 1];

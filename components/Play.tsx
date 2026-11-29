@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { sb, errMsg } from '@/lib/supabase';
+import { sb } from '@/lib/supabase';
 import { TIME_LIMIT, tierOf } from '@/lib/game';
+import type { Key } from '@/lib/i18n';
+import { useLang } from './LangProvider';
 
 export type Prompt = { id: string; position: number; text: string; answered: boolean };
 type Reveal =
@@ -11,6 +13,7 @@ type Reveal =
 const LIMIT_MS = TIME_LIMIT * 1000;
 
 export default function Play({ playId, prompts, onDone }: { playId: string; prompts: Prompt[]; onDone: () => void }) {
+  const { t, te } = useLang();
   const firstOpen = prompts.findIndex((p) => !p.answered);
   const [idx, setIdx] = useState(firstOpen < 0 ? prompts.length - 1 : firstOpen);
   const [deadline, setDeadline] = useState<number | null>(null);
@@ -38,7 +41,7 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
     (async () => {
       const { data, error } = await sb().rpc('kq_show_prompt', { p_play: playId, p_prompt: prompt.id });
       if (cancelled) return;
-      if (error) { setMsg(errMsg(error.message)); return; }
+      if (error) { setMsg(te(error)); return; }
       if (data.answered) { advance(); return; }
       const rem = Number(data.remaining_ms);
       setRemaining(rem);
@@ -55,16 +58,12 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
     if (lock.current || !prompt) return;
     lock.current = true;
     const { data, error } = await sb().rpc('kq_submit_guess', { p_play: playId, p_prompt: prompt.id, p_input: value });
-    if (error) { lock.current = false; setMsg(errMsg(error.message)); return; }
+    if (error) { lock.current = false; setMsg(te(error)); return; }
     if (data.status === 'invalid') {
       lock.current = false;
-      if (data.suggest) {
-        setSuggest(data.suggest);
-        setMsg('');
-        return;
-      }
+      if (data.suggest) { setSuggest(data.suggest); setMsg(''); return; }
       setSuggest(null);
-      setMsg(`'${value}' — 목록에 없는 답이에요`);
+      setMsg(t('play.notInList', { v: value }));
       setShake(true); setTimeout(() => setShake(false), 360);
       setInput('');
       inputRef.current?.focus();
@@ -82,12 +81,12 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
   // 타이머
   useEffect(() => {
     if (deadline === null) return;
-    const t = setInterval(() => {
+    const id = setInterval(() => {
       const r = Math.max(0, deadline - performance.now());
       setRemaining(r);
       if (r <= 0) sendRef.current('');
     }, 100);
-    return () => clearInterval(t);
+    return () => clearInterval(id);
   }, [deadline]);
 
   if (!prompt) return null;
@@ -104,15 +103,15 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
 
       {reveal ? (
         <div className="reveal">
-          <span className={`chip ${tier.cls}`}>{tier.emoji} {tier.name}</span>
+          <span className={`chip ${tier.cls}`}>{tier.emoji} {t(`tier.${tier.id}` as Key)}</span>
           {reveal.kind === 'ok' ? (
             <>
               <div className="ans">{reveal.label}</div>
-              <div className="mute">지금까지 {reveal.pct}%가 같은 답</div>
+              <div className="mute">{t('play.same', { p: reveal.pct })}</div>
               <div className="pts">+{reveal.points}</div>
             </>
           ) : (
-            <div className="ans">{reveal.kind === 'timeout' ? '시간 초과' : '패스'}</div>
+            <div className="ans">{reveal.kind === 'timeout' ? t('play.timeout') : t('play.skipped')}</div>
           )}
         </div>
       ) : (
@@ -127,24 +126,24 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
               className="field"
               value={input}
               onChange={(e) => { setInput(e.target.value); if (msg) setMsg(''); if (suggest) setSuggest(null); }}
-              placeholder="답을 입력하고 Enter"
-              autoComplete="off" autoCorrect="off" spellCheck={false}
+              placeholder={t('play.placeholder')}
+              autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
               disabled={deadline === null}
             />
             {suggest ? (
               <div className="suggest">
-                <span>혹시 <b>{suggest}</b> 말인가요?</span>
+                <span>{t('play.dymPre')} <b>{suggest}</b>{t('play.dymPost')}</span>
                 <div className="row">
-                  <button type="button" className="btn sm" onClick={() => send(suggest)}>맞아요</button>
-                  <button type="button" className="btn ghost sm" onClick={() => { setSuggest(null); setInput(''); inputRef.current?.focus(); }}>아니요</button>
+                  <button type="button" className="btn sm" onClick={() => send(suggest)}>{t('play.yes')}</button>
+                  <button type="button" className="btn ghost sm" onClick={() => { setSuggest(null); setInput(''); inputRef.current?.focus(); }}>{t('play.no')}</button>
                 </div>
               </div>
             ) : (
               <div className="err">{msg}</div>
             )}
             <div className="row" style={{ marginTop: 8 }}>
-              <button type="submit" className="btn grow" disabled={!input.trim() || deadline === null}>제출</button>
-              <button type="button" className="btn ghost" onClick={() => send('')} disabled={deadline === null}>패스</button>
+              <button type="submit" className="btn grow" disabled={!input.trim() || deadline === null}>{t('play.submit')}</button>
+              <button type="button" className="btn ghost" onClick={() => send('')} disabled={deadline === null}>{t('play.pass')}</button>
             </div>
           </form>
         </>

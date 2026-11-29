@@ -130,3 +130,6 @@ textarea.field { height: auto; padding: 12px; line-height: 1.55; font-size: 14px
 .notice { background: #fff6d6; border: 1px solid #f1df9a; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 50; }
 .suggest { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--ink); border-radius: 12px; background: var(--card); font-size: 15px; animation: pop .2s ease-out; }
+.lang { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-family: var(--mono); color: var(--mute); }
+.lang:hover { color: var(--ink); border-color: var(--ink); }
+.pre { white-space: pre-line; }

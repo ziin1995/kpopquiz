@@ -1,6 +1,11 @@
 # KPOPQUIZ — 매일 케이팝 퀴즈
 
-Krillion 방식의 데일리 퀴즈. 하루 7문제, 문제당 25초, **남들이 덜 고른 정답일수록 고득점**.
+해외 팬 대상 Krillion 방식 데일리 퀴즈. 하루 7문제, 문제당 25초, **남들이 덜 고른 정답일수록 고득점**.
+
+- UI: 영어 기본, 상단 KO/EN 토글 (브라우저가 한국어면 자동 한국어). 문구는 `lib/i18n.ts`
+- 리셋: 매일 한국 시간 자정. 화면에 보는 사람의 현지 시각을 함께 표시
+- 문제·정답: 영문 표시가 기본, 한글·본명은 별칭으로 정답 인정
+- 관리자 화면(/admin)은 한국어
 Next.js 15 (App Router) + Supabase + Vercel.
 
 ## 구조
@@ -30,7 +35,7 @@ DB 객체는 모두 `kq_` 접두사(테이블·함수·인덱스·정책)라 다
 비율은 조회 시점 기준으로 다시 계산됩니다(참여자가 늘면 점수가 바뀜). 동점은 총 소요시간이 짧은 순.
 
 ## 1. Supabase 설정
-1. SQL Editor에서 `supabase/migrations/0001_init.sql` → `0002_typo_suggest.sql` 순서로 실행 → (선택) `supabase/seed.sql` 실행
+1. SQL Editor에서 `supabase/migrations/0001_init.sql` → `0002_typo_suggest.sql` → `0003_typo_english.sql` 순서로 실행 → (선택) `supabase/seed.sql` 실행
 2. **Authentication → Sign In / Providers → Allow anonymous sign-ins 켜기** (플레이어는 가입 없이 익명 계정으로 플레이)
 3. 관리자 계정: Authentication → Users → Add user(이메일+비밀번호, Auto confirm) 후 SQL 실행
    ```sql
@@ -53,8 +58,9 @@ GitHub에 올린 뒤 Vercel에서 Import → Environment Variables에
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` 추가 → Deploy. 별도 설정은 필요 없습니다.
 
 ## 매일 문제 올리기 (/admin)
+- 문제 자동 생성: `prompts/daily-quiz-generator.md`의 프롬프트를 Sonnet(웹 검색 켜기)에 붙여넣으면 바로 붙여넣을 JSON이 나옵니다
 - 왼쪽 **+ 다음 날짜 새 퀴즈** → 문제 문구 + 정답 입력 → **공개** 체크 → 저장
-- 정답은 한 줄에 하나: `정국 = Jungkook, 전정국` (대소문자·띄어쓰기·특수문자 무시)
+- 정답은 한 줄에 하나: `Jungkook = 정국, 전정국` (앞이 화면 표시 라벨, 대소문자·띄어쓰기·특수문자 무시)
 - 공개 + 해당 날짜 KST 자정이 되면 자동으로 열립니다. 미래 날짜는 미리 여러 개 예약 가능
 - **JSON 보기/붙여넣기**로 AI가 만든 문제를 한 번에 넣을 수 있습니다
   ```json

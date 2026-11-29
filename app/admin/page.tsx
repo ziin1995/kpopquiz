@@ -166,17 +166,17 @@ export default function Admin() {
           </div>
           {plays > 0 && <div className="notice">이미 {plays}명이 플레이했어요. 정답을 지우거나 라벨을 바꾸면 기존 점수가 달라집니다. 별칭 추가는 안전해요.</div>}
           <p className="mute" style={{ fontSize: 13, margin: 0 }}>
-            정답은 한 줄에 하나씩 <code>라벨 = 별칭1, 별칭2</code>. 대소문자·띄어쓰기·특수문자는 무시하고 비교합니다. 공개 + 해당 날짜(KST 자정)가 되면 열립니다.
+            정답은 한 줄에 하나씩 <code>영문 라벨 = 한글, 본명</code> (라벨이 화면에 표시됨). 대소문자·띄어쓰기·특수문자는 무시하고 비교합니다. 공개 + 해당 날짜(KST 자정)가 되면 열립니다.
           </p>
 
           {draft.prompts.map((p, i) => (
             <div className="pcard" key={i}>
               <div className="row">
                 <label>Q{String(i + 1).padStart(2, '0')}</label>
-                <input className="field sm grow" placeholder="예) BTS 멤버를 한 명 대세요" value={p.text} onChange={(e) => setP(i, { text: e.target.value })} />
+                <input className="field sm grow" placeholder="예) Name a member of BTS" value={p.text} onChange={(e) => setP(i, { text: e.target.value })} />
                 <button className="btn ghost sm" onClick={() => setDraft((d) => ({ ...d, prompts: d.prompts.filter((_, j) => j !== i) }))}>삭제</button>
               </div>
-              <textarea className="field" rows={5} placeholder={'정국 = Jungkook, 전정국\n지민 = Jimin, 박지민'} value={p.raw} onChange={(e) => setP(i, { raw: e.target.value })} />
+              <textarea className="field" rows={5} placeholder={'Jungkook = 정국, 전정국\nJimin = 지민, 박지민'} value={p.raw} onChange={(e) => setP(i, { raw: e.target.value })} />
               <div className="mute mono" style={{ fontSize: 12 }}>정답 {parseRaw(p.raw).length}개</div>
             </div>
           ))}

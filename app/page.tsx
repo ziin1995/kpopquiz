@@ -3,13 +3,15 @@ import { useEffect, useState } from 'react';
 import Header from '@/components/Header';
 import Play, { type Prompt } from '@/components/Play';
 import Result from '@/components/Result';
-import Countdown from '@/components/Countdown';
-import { sb, ensureUser, errMsg } from '@/lib/supabase';
+import Countdown, { ResetNote } from '@/components/Countdown';
+import { useLang } from '@/components/LangProvider';
+import { sb, ensureUser } from '@/lib/supabase';
 
 type Phase = 'loading' | 'intro' | 'playing' | 'done' | 'no_quiz' | 'error';
 type Today = { status: string; quiz_date: string; title?: string | null; prompt_count?: number; players?: number; play_id?: string | null; finished?: boolean };
 
 export default function Home() {
+  const { t, te } = useLang();
   const [phase, setPhase] = useState<Phase>('loading');
   const [today, setToday] = useState<Today | null>(null);
   const [nickname, setNickname] = useState('');
@@ -24,22 +26,23 @@ export default function Home() {
       try {
         const user = await ensureUser();
         const s = sb();
-        const [t, prof] = await Promise.all([
+        const [r, prof] = await Promise.all([
           s.rpc('kq_get_today'),
           s.from('kq_profiles').select('nickname').eq('user_id', user.id).maybeSingle(),
         ]);
-        if (t.error) throw t.error;
-        const d = t.data as Today;
+        if (r.error) throw r.error;
+        const d = r.data as Today;
         setToday(d);
         if (prof.data) { setNickname(prof.data.nickname); setHasNick(true); }
         if (d.status !== 'ok') return setPhase('no_quiz');
         if (d.finished && d.play_id) { setPlayId(d.play_id); return setPhase('done'); }
         setPhase('intro');
       } catch (e) {
-        setErr(errMsg(e instanceof Error ? e.message : String(e)));
+        setErr(te(e));
         setPhase('error');
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function start() {
@@ -59,38 +62,38 @@ export default function Home() {
       setPrompts(data.prompts);
       setPhase('playing');
     } catch (e) {
-      setErr(errMsg(e instanceof Error ? e.message : String(e)));
+      setErr(te(e));
     } finally { setBusy(false); }
   }
 
   return (
     <main className="wrap">
       <Header />
-      {phase === 'loading' && <div className="mute">불러오는 중…</div>}
+      {phase === 'loading' && <div className="mute">{t('common.loading')}</div>}
 
       {phase === 'error' && <div className="err">{err}</div>}
 
       {phase === 'no_quiz' && (
         <div>
-          <div className="eyebrow">{today?.quiz_date}</div>
-          <h1 className="h1">오늘의 퀴즈를<br />준비 중이에요</h1>
-          <p className="lead">곧 열립니다. 다음 퀴즈까지 <Countdown /></p>
+          <div className="eyebrow">{today?.quiz_date} KST</div>
+          <h1 className="h1 pre">{t('home.preparingTitle')}</h1>
+          <p className="lead">{t('home.preparingLead')} <Countdown /><br /><ResetNote /></p>
         </div>
       )}
 
       {phase === 'intro' && today && (
         <div>
-          <div className="eyebrow">{today.quiz_date} · {today.prompt_count}문제 · {today.players ?? 0}명 참여</div>
-          <h1 className="h1">{today.title || '오늘의 케이팝 퀴즈'}</h1>
-          <p className="lead">문제당 25초. 조건에 맞는 답을 하나 입력하세요.<br />남들이 덜 떠올린 답일수록 점수가 높아요.</p>
+          <div className="eyebrow">{t('home.meta', { date: today.quiz_date, n: today.prompt_count ?? 0, p: today.players ?? 0 })}</div>
+          <h1 className="h1">{today.title || t('home.defaultTitle')}</h1>
+          <p className="lead pre">{t('home.lead')}</p>
           <div className="stack">
             <input
-              className="field" placeholder="닉네임 (랭킹에 표시)" maxLength={16}
+              className="field" placeholder={t('home.nick')} maxLength={16}
               value={nickname} onChange={(e) => setNickname(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') start(); }}
             />
             <button className="btn block" onClick={start} disabled={busy || !nickname.trim()}>
-              {hasNick ? '시작하기' : '닉네임 정하고 시작'}
+              {hasNick ? t('home.start') : t('home.startNick')}
             </button>
           </div>
           <div className="err">{err}</div>
