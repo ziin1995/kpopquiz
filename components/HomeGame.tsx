@@ -5,6 +5,7 @@ import Result from '@/components/Result';
 import Countdown, { ResetNote } from '@/components/Countdown';
 import { useLang } from '@/components/LangProvider';
 import { sb, ensureUser } from '@/lib/supabase';
+import { randomNickname } from '@/lib/nickname';
 
 type Phase = 'loading' | 'intro' | 'playing' | 'done' | 'no_quiz' | 'error';
 type Today = { status: string; quiz_date: string; title?: string | null; prompt_count?: number; players?: number; play_id?: string | null; finished?: boolean };
@@ -48,11 +49,13 @@ export default function HomeGame() {
     setErr(''); setBusy(true);
     try {
       const s = sb();
-      const nick = nickname.trim();
-      if (!nick) throw new Error('invalid_nickname');
-      const { error: ne } = await s.rpc('kq_set_nickname', { p_nickname: nick });
-      if (ne) throw ne;
-      setHasNick(true);
+      if (!hasNick) {
+        // 닉네임 입력 없이 바로 시작: 랭킹용 이름 자동 생성
+        const nick = nickname.trim() || randomNickname();
+        const { error: ne } = await s.rpc('kq_set_nickname', { p_nickname: nick });
+        if (ne) throw ne;
+        setNickname(nick); setHasNick(true);
+      }
       const { data, error } = await s.rpc('kq_start_play');
       if (error) throw error;
       if (data.status !== 'ok') return setPhase('no_quiz');
@@ -84,16 +87,9 @@ export default function HomeGame() {
           <div className="eyebrow">{t('home.meta', { date: today.quiz_date, n: today.prompt_count ?? 0, p: today.players ?? 0 })}</div>
           <h1 className="h1">{today.title || t('home.defaultTitle')}</h1>
           <p className="lead pre">{t('home.lead')}</p>
-          <div className="stack">
-            <input
-              className="field" placeholder={t('home.nick')} maxLength={16}
-              value={nickname} onChange={(e) => setNickname(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') start(); }}
-            />
-            <button className="btn block" onClick={start} disabled={busy || !nickname.trim()}>
-              {hasNick ? t('home.start') : t('home.startNick')}
-            </button>
-          </div>
+          <button className="btn block" onClick={start} disabled={busy} autoFocus>
+            {t('home.start')}
+          </button>
           <div className="err">{err}</div>
         </div>
       )}

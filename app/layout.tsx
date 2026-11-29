@@ -27,7 +27,9 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL, name: SITE_NAME, description: SITE_DESC, inLanguage: 'en' },
+    { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL, name: SITE_NAME, description: SITE_DESC, inLanguage: 'en',
+      publisher: { '@id': `${SITE_URL}/#org` } },
+    { '@type': 'Organization', '@id': `${SITE_URL}/#org`, name: SITE_NAME, url: SITE_URL },
     {
       '@type': 'WebApplication', '@id': `${SITE_URL}/#app`, name: SITE_NAME, url: SITE_URL,
       applicationCategory: 'GameApplication', genre: ['Trivia', 'Music', 'K-pop'], operatingSystem: 'Any',
