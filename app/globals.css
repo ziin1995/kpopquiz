@@ -88,6 +88,7 @@ input, textarea, select { font: inherit; color: inherit; }
   box-shadow: inset 0 var(--p) 0 0 var(--pink-hi), inset 0 calc(-2 * var(--p)) 0 0 var(--pink-lo), var(--pb);
   transition: transform .05s; }
 .btn:hover { filter: brightness(1.05); }
+.btn, .disc { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }  /* 모바일 두 번 탭 확대·300ms 지연 방지 */
 .btn:active { transform: translateY(var(--p)); box-shadow: inset 0 calc(-1 * var(--p)) 0 0 var(--pink-lo), var(--pb); }
 .btn:disabled { opacity: .45; cursor: default; transform: none; filter: none; }
 .btn.ghost { background: var(--card); color: var(--ink); text-shadow: none;

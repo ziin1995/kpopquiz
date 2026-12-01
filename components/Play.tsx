@@ -182,7 +182,11 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
           <div className="timer"><div ref={barRef} /></div>
           <form
             className={shake ? 'shake' : ''}
-            onSubmit={(e) => { e.preventDefault(); if (input.trim()) send(input.trim()); }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const v = (inputRef.current?.value ?? input).trim();
+              if (v) send(v); else inputRef.current?.focus();
+            }}
           >
             <input
               ref={inputRef}
@@ -190,14 +194,14 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
               value={input}
               onChange={(e) => { setInput(e.target.value); if (msg) setMsg(''); if (suggest) setSuggest(null); }}
               placeholder={t('play.placeholder')}
-              autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+              autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="send"
               disabled={deadline === null}
             />
             {suggest ? (
               <div className="suggest">
                 <span>{t('play.dymPre')} <b>{suggest}</b>{t('play.dymPost')}</span>
                 <div className="row">
-                  <button type="button" className="btn sm" onClick={() => send(suggest)}>{t('play.yes')}</button>
+                  <button type="button" className="btn sm" onPointerDown={(e) => e.preventDefault()} onClick={() => send(suggest)}>{t('play.yes')}</button>
                   <button type="button" className="btn ghost sm" onClick={() => { setSuggest(null); setInput(''); inputRef.current?.focus(); }}>{t('play.no')}</button>
                 </div>
               </div>
@@ -205,8 +209,8 @@ export default function Play({ playId, prompts, onDone }: { playId: string; prom
               <div className="err">{msg}</div>
             )}
             <div className="row" style={{ marginTop: 8 }}>
-              <button type="submit" className="btn grow" disabled={!input.trim() || deadline === null}>{t('play.submit')}</button>
-              <button type="button" className="btn ghost" onClick={() => send('')} disabled={deadline === null}>{t('play.pass')}</button>
+              <button type="submit" className="btn grow" onPointerDown={(e) => e.preventDefault()} disabled={deadline === null}>{t('play.submit')}</button>
+              <button type="button" className="btn ghost" onPointerDown={(e) => e.preventDefault()} onClick={() => send('')} disabled={deadline === null}>{t('play.pass')}</button>
             </div>
           </form>
         </>
