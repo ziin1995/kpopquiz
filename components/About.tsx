@@ -10,25 +10,25 @@ export default function About() {
   const faq = ko ? FAQ_KO : FAQ_EN;
   return (
     <section className="about">
-      <h2>{ko ? '매일 하는 K-pop 퀴즈 게임' : 'A daily K-pop trivia game'}</h2>
+      <h2>{ko ? 'K-pop 퀴즈 게임' : 'A K-pop quiz with more than one right answer'}</h2>
       <p>
         {ko
-          ? 'KPQuizzle은 전 세계 K-pop 팬을 위한 데일리 퀴즈예요. BTS, BLACKPINK, TWICE, Stray Kids, SEVENTEEN, aespa, IVE, NewJeans 등 아이돌과 그룹, 노래에 관한 문제가 매일 새로 나오고, 마지막에는 2초 음원으로 노래 제목을 맞혀요.'
-          : 'KPQuizzle is a daily quiz for K-pop fans around the world. Every day brings new questions about idols, groups and songs, from BTS, BLACKPINK, TWICE and Stray Kids to SEVENTEEN, aespa, IVE and NewJeans, and ends with a guess-the-song round from a 2-second clip.'}
+          ? 'KPQuizzle은 전 세계 K-pop 팬을 위한 퀴즈예요. 할 때마다 랜덤 7문제가 나와요. 대부분의 문제는 정답이 여러 개예요. TWICE 노래 하나, SEVENTEEN 멤버 한 명처럼 하나만 답하면 몇 %의 팬이 같은 답을 했는지 보여줘요. 2초 음원으로 노래 맞히기도 두 문제 있어요.'
+          : 'KPQuizzle is a quiz for K-pop fans around the world, with 7 random questions every time you play. Most questions have many right answers: name one TWICE song, one SEVENTEEN member, one group from 2016. Then see what percentage of fans gave the same answer as you, and guess two songs from a 2-second clip.'}
       </p>
       <p>
         {ko
-          ? '빨리, 정확하게 맞힐수록 글로벌 랭킹에서 위로 올라갑니다. 결과는 이모지로 공유해 친구와 비교해 보세요.'
-          : 'Answer fast and correctly to climb the global K-pop leaderboard, then share your emoji result and challenge your friends.'}{' '}
+          ? '빨리, 정확하게 맞힐수록 글로벌 랭킹에서 위로 올라갑니다. 결과 링크를 보내면 친구도 똑같은 7문제로 겨룰 수 있어요.'
+          : 'Answer fast and correctly to climb the global K-pop leaderboard, then send your result link so a friend can try the same 7 questions.'}{' '}
         <Link href="/how">{ko ? '게임 방법 보기' : 'See how to play'}</Link>
       </p>
       <p><Link href="/archive">{t('about.archive' as Key)}</Link></p>
       <h2>{ko ? '자주 묻는 질문' : 'FAQ'}</h2>
-      <dl className="faq">
+      <div className="faq">
         {faq.map(([q, a]) => (
-          <div key={q}><dt>{q}</dt><dd>{a}</dd></div>
+          <details key={q}><summary>{q}</summary><p>{a}</p></details>
         ))}
-      </dl>
+      </div>
     </section>
   );
 }

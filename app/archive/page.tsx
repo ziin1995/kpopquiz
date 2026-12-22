@@ -24,7 +24,7 @@ export default async function ArchivePage() {
       <Header />
       <div className="eyebrow">Archive</div>
       <h1 className="h1">Past K-pop quizzes<br />& answers</h1>
-      <p className="lead">Every daily quiz after it closes, with all questions and accepted answers. Today’s quiz stays hidden until midnight KST.</p>
+      <p className="lead">All questions and accepted answers from our daily quiz.</p>
       <Link href="/" className="btn block" style={{ marginBottom: 28 }}>Play today’s quiz →</Link>
       {list.length === 0 && <p className="mute">Past quizzes will appear here after the first day.</p>}
       {[...byMonth.entries()].map(([month, items]) => (
@@ -35,7 +35,6 @@ export default async function ArchivePage() {
               <li key={q.date}>
                 <Link href={`/quiz/${q.date}`}>
                   <span>{longDate(q.date)}{quizNo(q.title) ? <span className="mute"> · #{quizNo(q.title)}</span> : null}</span>
-                  <span className="mute mono">{q.players > 0 ? `${q.players} played` : ''}</span>
                 </Link>
               </li>
             ))}

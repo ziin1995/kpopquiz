@@ -4,14 +4,14 @@ import Link from 'next/link';
 import { sb, errMsg } from '@/lib/supabase';
 import { shiftDate, todayKST } from '@/lib/game';
 import { parseTime, parseYouTube, fmtTime } from '@/lib/youtube';
-import { useClip } from '@/components/AudioClip';
+import PoolView, { SLOTS } from './PoolView';
+import { ClipPreview, parseRaw, toRaw, type DbAnswer } from './shared';
 
 type Kind = 'text' | 'audio';
 // raw: "라벨 = 별칭1, 별칭2" 한 줄에 하나 / yt: 유튜브 URL 또는 ID / start: "47" 또는 "0:47"
 type DraftPrompt = { text: string; raw: string; kind: Kind; yt: string; start: string };
 type Draft = { quiz_date: string; title: string; published: boolean; prompts: DraftPrompt[] };
 type QuizItem = { quiz_date: string; title: string | null; published: boolean; plays: { count: number }[] };
-type DbAnswer = { label: string; aliases: string[] };
 type Reserve = { id: string; category: string; text: string; answers: DbAnswer[]; note: string | null };
 const CATS = ['그룹', '멤버 신상', '멤버 목록', '연도별 노래', '제목·노래 상식', '아티스트 곡', '확인 필요', '기타'];
 type DbPrompt = { position: number; text: string; kind: Kind; youtube_id: string | null; start_sec: number; answers: DbAnswer[] };
@@ -19,15 +19,6 @@ type DbPrompt = { position: number; text: string; kind: Kind; youtube_id: string
 const blank = (kind: Kind = 'text'): DraftPrompt => ({ text: kind === 'audio' ? 'Name this song' : '', raw: '', kind, yt: '', start: '' });
 const EMPTY = (): DraftPrompt[] => [...Array.from({ length: 6 }, () => blank()), blank('audio')];
 
-function toRaw(ans: DbAnswer[]): string {
-  return ans.map((a) => (a.aliases.length ? `${a.label} = ${a.aliases.join(', ')}` : a.label)).join('\n');
-}
-function parseRaw(raw: string): DbAnswer[] {
-  return raw.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
-    const [label, rest] = l.split('=');
-    return { label: label.trim(), aliases: (rest ?? '').split(',').map((s) => s.trim()).filter(Boolean) };
-  }).filter((a) => a.label);
-}
 function toPayload(d: Draft) {
   return {
     quiz_date: d.quiz_date, title: d.title, published: d.published,
@@ -54,7 +45,9 @@ export default function Admin() {
   const [pending, setPending] = useState<Record<number, string>>({});   // 문제 칸 → 가져온 예비 문제 id (저장 시 삭제)
   const [picker, setPicker] = useState<{ i: number; mode: 'pick' | 'send' } | null>(null);
   const [cat, setCat] = useState('전체');
-  const [view, setView] = useState<'quiz' | 'reserve' | 'stats' | 'rejects'>('quiz');
+  const [view, setView] = useState<'pool' | 'quiz' | 'reserve' | 'stats' | 'rejects'>('pool');
+
+  const [openId, setOpenId] = useState<string | null>(null);   // 오답 화면에서 넘어온 문제
 
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(''), 2000); };
 
@@ -131,10 +124,13 @@ export default function Admin() {
     flash('삭제했어요'); loadList(); loadDate(draft.quiz_date);
   }
 
-  function newNext() {
-    const latest = list[0]?.quiz_date;
-    const base = latest && latest >= todayKST() ? shiftDate(latest, 1) : todayKST();
-    loadDate(base);
+  // 예비 문제 → 문제은행 (예비 목록에서는 빠짐)
+  async function reserveToPool(r: Reserve, slot: string) {
+    const { error } = await sb().rpc('kq_admin_save_pool', { p: { slot, text: r.text, kind: 'text', answers: r.answers, active: true } });
+    if (error) return setErr(errMsg(error.message));
+    const { error: e2 } = await sb().from('kq_reserve').delete().eq('id', r.id);
+    if (e2) setErr(e2.message);
+    flash('문제은행에 넣었어요'); loadReserves();
   }
 
   function applyJson() {
@@ -205,20 +201,12 @@ export default function Admin() {
         <Link href="/" className="logo">KPQUIZZLE <span>ADMIN</span></Link>
         <button className="btn ghost sm" onClick={async () => { await sb().auth.signOut(); setState('login'); }}>로그아웃</button>
       </header>
-      <Alerts list={list} reserves={reserves.length} onReserve={() => setView('reserve')} onNew={() => { setView('quiz'); newNext(); }} />
       <div className="admin">
         <aside className="side">
-          <button className="btn sm block" onClick={() => { setView('quiz'); newNext(); }} style={{ marginBottom: 8 }}>+ 다음 날짜 새 퀴즈</button>
-          <button className={`btn ghost sm block`} onClick={() => setView(view === 'reserve' ? 'quiz' : 'reserve')} style={{ marginBottom: 14 }}>
-            {view === 'reserve' ? '← 퀴즈 편집으로' : `예비 문제 ${reserves.length}개`}
-          </button>
-          <button className="btn ghost sm block" onClick={() => setView(view === 'stats' ? 'quiz' : 'stats')} style={{ marginBottom: 14, marginTop: -6 }}>
-            {view === 'stats' ? '← 퀴즈 편집으로' : '접속 통계'}
-          </button>
-          <button className="btn ghost sm block" onClick={() => setView(view === 'rejects' ? 'quiz' : 'rejects')} style={{ marginBottom: 14, marginTop: -6 }}>
-            {view === 'rejects' ? '← 퀴즈 편집으로' : '자주 나온 오답'}
-          </button>
-          {list.map((q) => (
+          {([['pool', '문제은행'], ['rejects', '자주 나온 오답'], ['stats', '접속 통계'], ['reserve', `예비 문제 ${reserves.length}개`], ['quiz', '지난 데일리 퀴즈']] as const).map(([k, l]) => (
+            <button key={k} className={`btn sm block ${view === k ? '' : 'ghost'}`} style={{ marginBottom: 8 }} onClick={() => { setOpenId(null); setView(k); }}>{l}</button>
+          ))}
+          {view === 'quiz' && list.map((q) => (
             <button key={q.quiz_date} className={`link ${q.quiz_date === draft.quiz_date ? 'on' : ''}`} onClick={() => { setView('quiz'); loadDate(q.quiz_date); }}>
               <span><i className={`dot ${q.published ? 'pub' : ''}`} /><span className="mono">{q.quiz_date}</span>{q.quiz_date === today && ' ·오늘'}</span>
               <span className="mute mono">{q.plays?.[0]?.count ?? 0}</span>
@@ -226,7 +214,7 @@ export default function Admin() {
           ))}
         </aside>
 
-        {view === 'rejects' ? <RejectsView onOpen={(d) => { setView('quiz'); loadDate(d); }} /> : view === 'stats' ? <StatsView /> : view === 'reserve' ? <ReserveView reserves={reserves} onDelete={deleteReserve} onChanged={loadReserves} setErr={setErr} /> : (
+        {view === 'pool' ? <PoolView openId={openId} flash={flash} /> : view === 'rejects' ? <RejectsView onOpen={(r) => { if (r.quiz_date) { setView('quiz'); loadDate(r.quiz_date); } else { setOpenId(r.prompt_id); setView('pool'); } }} /> : view === 'stats' ? <StatsView /> : view === 'reserve' ? <ReserveView reserves={reserves} onDelete={deleteReserve} onUse={reserveToPool} onChanged={loadReserves} setErr={setErr} /> : (
         <section className="stack">
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <input className="field sm" type="date" style={{ width: 170 }} value={draft.quiz_date} onChange={(e) => loadDate(e.target.value)} />
@@ -332,29 +320,7 @@ export default function Admin() {
   );
 }
 
-const YT_ERR: Record<number, string> = {
-  2: '잘못된 영상 ID', 5: '재생 오류', 100: '영상을 찾을 수 없음(삭제·비공개)',
-  101: '퍼가기 금지 영상 — 다른 업로드(공식 오디오·Topic 채널 등)를 쓰세요', 150: '퍼가기 금지 영상 — 다른 업로드(공식 오디오·Topic 채널 등)를 쓰세요',
-};
-
-function ClipPreview({ url, start }: { url: string; start: string }) {
-  const id = parseYouTube(url).id;
-  const sec = parseTime(start) ?? 0;
-  const clip = useClip(id, sec, 2);
-  if (!url.trim()) return null;
-  if (!id) return <span className="err" style={{ margin: 0 }}>유튜브 주소를 인식하지 못했어요</span>;
-  return (
-    <>
-      {clip.Host}
-      <button type="button" className="btn sm" onClick={clip.play} disabled={!clip.ready}>
-        {clip.playing ? '♪ 재생 중' : clip.ready ? `▶ 2초 미리듣기 (${fmtTime(sec)})` : '불러오는 중…'}
-      </button>
-      {clip.error !== null && <span className="err" style={{ margin: 0 }}>{YT_ERR[clip.error] ?? `오류 ${clip.error}`}</span>}
-    </>
-  );
-}
-
-function ReserveView({ reserves, onDelete, onChanged, setErr }: { reserves: Reserve[]; onDelete: (id: string) => void; onChanged: () => void; setErr: (s: string) => void }) {
+function ReserveView({ reserves, onDelete, onUse, onChanged, setErr }: { reserves: Reserve[]; onUse: (r: Reserve, slot: string) => void; onDelete: (id: string) => void; onChanged: () => void; setErr: (s: string) => void }) {
   const [cat, setCat] = useState('전체');
   const [nc, setNc] = useState(CATS[0]);
   const [text, setText] = useState('');
@@ -371,7 +337,7 @@ function ReserveView({ reserves, onDelete, onChanged, setErr }: { reserves: Rese
   return (
     <section className="stack">
       <h2 className="h2" style={{ margin: 0 }}>예비 문제 {reserves.length}개</h2>
-      <p className="mute" style={{ fontSize: 13, margin: 0 }}>퀴즈 편집 화면의 &lsquo;예비에서 교체&rsquo;로 쓰면, 퀴즈를 저장할 때 여기서 자동으로 지워집니다.</p>
+      <p className="mute" style={{ fontSize: 13, margin: 0 }}>&lsquo;문제은행에 넣기&rsquo;에서 종류를 고르면 바로 출제 대상이 되고, 여기 목록에서는 빠집니다.</p>
       <div className="row" style={{ flexWrap: 'wrap' }}>
         {cats.map((c) => {
           const n = c === '전체' ? reserves.length : reserves.filter((r) => r.category === c).length;
@@ -386,6 +352,10 @@ function ReserveView({ reserves, onDelete, onChanged, setErr }: { reserves: Rese
                 <span className="chip">{r.category}</span> {r.text}
                 <span className="mute mono" style={{ fontSize: 12 }}> · 정답 {r.answers?.length ?? 0}개{r.note ? ` · ${r.note}` : ''}</span>
               </span>
+              <select className="field sm" style={{ width: 150 }} value="" onChange={(e) => e.target.value && onUse(r, e.target.value)}>
+                <option value="">문제은행에 넣기</option>
+                {SLOTS.filter((x) => ['members', 'facts', 'songs'].includes(x.k)).map((x) => <option key={x.k} value={x.k}>{x.l}</option>)}
+              </select>
               <button className="btn ghost sm" onClick={() => onDelete(r.id)}>삭제</button>
             </div>
             {open === r.id && <pre className="mono mute" style={{ fontSize: 12, whiteSpace: 'pre-wrap', margin: '8px 0 0' }}>{toRaw(r.answers ?? [])}</pre>}
@@ -453,19 +423,6 @@ function StatsView() {
             <TopList title="기기 (방문자)" rows={st.top.devices} />
             <TopList title="브라우저 언어 (방문자)" rows={st.top.langs} />
           </div>
-          <div className="pcard">
-            <div className="h2">날짜별 퀴즈 결과</div>
-            <table className="stbl">
-              <thead><tr><th>날짜</th><th>시작</th><th>완료</th><th>완료율</th><th>평균 정답</th><th>평균 시간</th></tr></thead>
-              <tbody>
-                {st.quizzes.map((q) => (
-                  <tr key={q.quiz_date}><td className="mono">{q.quiz_date}</td><td>{q.plays}</td><td>{q.finished}</td><td>{pct(q.finished, q.plays)}</td>
-                    <td>{q.avg_correct ?? '–'}{q.avg_correct !== null && ' / 7'}</td><td>{q.avg_secs !== null ? `${q.avg_secs}초` : '–'}</td></tr>
-                ))}
-                {!st.quizzes.length && <tr><td colSpan={6} className="mute">이 기간에 퀴즈가 없어요</td></tr>}
-              </tbody>
-            </table>
-          </div>
         </>
       )}
     </section>
@@ -509,22 +466,9 @@ function TopList({ title, rows }: { title: string; rows?: Top[] }) {
   );
 }
 
-function Alerts({ list, reserves, onReserve, onNew }: { list: QuizItem[]; reserves: number; onReserve: () => void; onNew: () => void }) {
-  const today = todayKST();
-  const last = list.filter((q) => q.published).map((q) => q.quiz_date).sort().pop();
-  const left = last ? Math.round((Date.parse(last) - Date.parse(today)) / 86_400_000) : -1;
-  const msgs: React.ReactNode[] = [];
-  if (left <= 5) msgs.push(
-    <span key="q">{left < 0 ? '공개된 퀴즈가 없어요.' : left === 0 ? `오늘(${last})이 마지막 퀴즈예요.` : `퀴즈가 ${left}일치 남았어요 (마지막 ${last}).`}{' '}
-      <button className="btn sm" onClick={onNew}>다음 날짜 만들기</button></span>);
-  if (reserves <= 20) msgs.push(<span key="r">예비 문제가 {reserves}개 남았어요. <button className="btn ghost sm" onClick={onReserve}>예비 문제 보기</button></span>);
-  if (!msgs.length) return null;
-  return <div className="notice stack" style={{ marginBottom: 14 }}>{msgs}</div>;
-}
+type Reject = { prompt_id: string; quiz_date: string | null; slot: string | null; position: number; text: string; norm: string; sample: string; players: number; last_at: string; labels: string[] | null };
 
-type Reject = { prompt_id: string; quiz_date: string; position: number; text: string; norm: string; sample: string; players: number; last_at: string; labels: string[] | null };
-
-function RejectsView({ onOpen }: { onOpen: (date: string) => void }) {
+function RejectsView({ onOpen }: { onOpen: (r: Reject) => void }) {
   const [days, setDays] = useState(14);
   const [rows, setRows] = useState<Reject[] | null>(null);
   const [err, setErr] = useState('');
@@ -553,7 +497,7 @@ function RejectsView({ onOpen }: { onOpen: (date: string) => void }) {
     <section className="stack">
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <h2 className="h2 grow" style={{ margin: 0 }}>자주 나온 오답</h2>
-        {[7, 14, 60].map((n) => <button key={n} className={`btn sm ${days === n ? '' : 'ghost'}`} onClick={() => setDays(n)}>최근 {n}일 퀴즈</button>)}
+        {[7, 14, 60].map((n) => <button key={n} className={`btn sm ${days === n ? '' : 'ghost'}`} onClick={() => setDays(n)}>최근 {n}일</button>)}
       </div>
       <p className="mute" style={{ fontSize: 13, margin: 0 }}>
         플레이어가 입력했지만 정답 목록에 없어 틀린 답이에요(입력한 사람 수 순). 맞는 답이면 &lsquo;새 정답&rsquo;이나 기존 정답의 &lsquo;별칭&rsquo;으로 추가하세요.
@@ -568,8 +512,8 @@ function RejectsView({ onOpen }: { onOpen: (date: string) => void }) {
               <div className="row" style={{ flexWrap: 'wrap' }}>
                 <b className="mono" style={{ fontSize: 16 }}>&ldquo;{r.sample}&rdquo;</b>
                 <span className="chip">{r.players}명</span>
-                <span className="grow mute" style={{ fontSize: 12, cursor: 'pointer' }} onClick={() => onOpen(r.quiz_date)}>
-                  {r.quiz_date} Q{r.position} · {r.text}
+                <span className="grow mute" style={{ fontSize: 12, cursor: 'pointer' }} onClick={() => onOpen(r)}>
+                  {r.quiz_date ? `${r.quiz_date} Q${r.position} · ` : ""}{r.text}
                 </span>
               </div>
               <div className="row" style={{ flexWrap: 'wrap', marginTop: 6 }}>

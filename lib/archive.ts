@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 export type ArchiveItem = { date: string; title: string | null; players: number };
 export type ArchivePrompt = {
   position: number; text: string; kind: 'text' | 'audio'; youtube_id: string | null; start_sec: number;
-  answers: string[]; correct: number; top: { label: string; pct: number }[];
+  answers: string[]; correct: number; n: number; top: { label: string; pct: number }[];
 };
 export type ArchiveQuiz = {
   date: string; title: string | null; players: number; avg_correct: number | null; perfect: number;

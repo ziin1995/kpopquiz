@@ -1,5 +1,5 @@
 // 서버 전용: 공유 카드 정보 (플레이 ID로 조회, 로그인 불필요)
-export type ShareCard = { date: string; no: string | null; grid: string; correct: number; n: number; secs: number; rank: number; total: number; nickname: string | null; streak: number };
+export type ShareCard = { same: boolean; date: string; grid: string; correct: number; n: number; secs: number; nickname: string | null; country: string | null; streak: number };
 
 export async function getShareCard(id: string): Promise<ShareCard | null> {
   if (!/^[0-9a-f-]{8,36}$/i.test(id)) return null;
@@ -20,9 +20,4 @@ export async function getShareCard(id: string): Promise<ShareCard | null> {
 export function ordinal(n: number): string {
   const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
-}
-export function shortDate(d: string, lang: 'en' | 'ko' = 'en'): string {
-  const [, m, day] = d.split('-').map(Number);
-  if (lang === 'ko') return `${m}월 ${day}일`;
-  return `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} ${day}`;
 }

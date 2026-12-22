@@ -65,10 +65,10 @@ export default async function QuizArchivePage({ params }: Props) {
       <h1 className="h1">K-pop Quiz Answers<br />{d}</h1>
       <p className="lead">
         All 7 questions from the {d} quiz, with the most popular answers and every accepted answer.
-        {quiz.players > 0 && <> {quiz.players.toLocaleString('en-US')} fans played this day.</>}
+        {quiz.players >= 5 && <> {quiz.players.toLocaleString('en-US')} fans played this day.</>}
       </p>
 
-      {quiz.players > 0 && (
+      {quiz.players >= 5 && (
         <div className="stats">
           <div><b>{quiz.players.toLocaleString('en-US')}</b><span>Players</span></div>
           <div><b>{quiz.avg_correct ?? '-'}/{quiz.prompts.length}</b><span>Avg. correct</span></div>
@@ -76,11 +76,11 @@ export default async function QuizArchivePage({ params }: Props) {
         </div>
       )}
 
-      <Link href="/" className="btn block" style={{ margin: '4px 0 32px' }}>Play today’s K-pop quiz →</Link>
+      <Link href="/" className="btn block" style={{ margin: '4px 0 32px' }}>Play 7 new K-pop questions</Link>
 
       <ol className="arch">
         {quiz.prompts.map((p) => {
-          const rate = quiz.players > 0 ? Math.round((100 * Number(p.correct)) / quiz.players) : null;
+          const rate = quiz.players >= 5 ? Math.round((100 * Number(p.correct)) / quiz.players) : null;
           return (
             <li key={p.position}>
               <h2><span className="mono mute">Q{p.position}</span> {p.text}</h2>
@@ -100,7 +100,7 @@ export default async function QuizArchivePage({ params }: Props) {
                 </div>
               ) : (
                 <>
-                  {p.top.length > 0 && Number(p.correct) >= 5 && (
+                  {p.top.length > 0 && (
                     <div className="bars">
                       <div className="eyebrow">Most popular answers</div>
                       {p.top.map((b) => (

@@ -3,7 +3,7 @@ import { SITE_NAME, SITE_DESC } from '@/lib/site';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${SITE_NAME} — Daily K-pop Quiz`,
+    name: `${SITE_NAME} — K-pop Quiz`,
     short_name: SITE_NAME,
     description: SITE_DESC,
     start_url: '/',
